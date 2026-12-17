@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My account · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>
+<section class="page-pad"><div class="container" style="max-width:860px">
+ <div id="flash"></div><h1 class="section-title" id="hello">My account</h1>
+ <div class="panel" id="photo"><h3>📷 Your photo</h3><div id="photoBox">Loading…</div></div>
+ <div class="panel"><h3>Subscription</h3><div id="sub">Loading…</div></div>
+ <div class="panel" id="pickupsPanel"><h3>📦 Confirm pickup &amp; rate</h3><div id="pickups">Loading…</div></div>
+ <div class="panel" id="rewardsPanel" style="display:none"><h3>🎁 Listing rewards</h3><div id="rewards"></div></div>
+ <div class="panel"><h3>My listings</h3><div id="myStats" class="hint" style="margin:0 0 6px"></div><p class="hint" style="margin:0 0 8px"><b>Free to list. Unlimited listings. No subscription needed.</b> <a href="/post">Post a free item</a></p><div id="myListings">Loading…</div></div>
+ <div class="panel" id="wanted"><h3>🔔 Wanted-item alerts <span class="chip">Premium</span></h3><p class="hint" style="margin:0 0 10px">Tell us what you want (up to 10 keywords and a travel radius) and we’ll notify you when a match is posted on YupFree or on Trash Nothing (official API), near the location you save.</p><div id="wantedNotes"></div><div id="wantedList"></div><div class="alert-cta-inline"><button class="btn btn-primary btn-sm" id="newWanted" type="button">🔔 Alert me when it’s free</button><p class="alert-under">We’ll even alert you when the free item you want becomes available.</p></div></div>
+ <div class="panel" id="emailListPanel"><h3>✉️ Email updates (optional)</h3><p class="hint" id="elStatus" style="margin:0 0 8px"></p><div id="elForm"></div></div>
+ <div class="panel"><h3>🔔 Saved searches &amp; alerts</h3><div id="alerts"></div></div>
+ <div class="panel"><h3>Account</h3><p class="hint" id="consent"></p><button class="btn btn-ghost btn-sm" id="logout">Log out</button></div>
+</div></section>
+<script src="/js/app.js"></script>
+<script>
+const qs=new URLSearchParams(location.search);
+if(qs.get('welcome'))flash.innerHTML='<div class="banner ok">Account created. Happy hunting!</div>';
+(async()=>{
+ if(qs.get('checkout')==='success'){
+  const sid=qs.get('session_id');
+  if(qs.get('demo')) flash.innerHTML='<div class="banner ok">🎉 Welcome to Premium! No card was charged.</div>';
+  else if(sid){
+   try{await api('/api/checkout/confirm',{method:'POST',body:{sessionId:sid}});flash.innerHTML='<div class="banner ok">🎉 Welcome to Premium! Your subscription is active.</div>';}
+   catch(e){flash.innerHTML=`<div class="banner warn">${esc(e.message)}</div>`;}
+  }else flash.innerHTML='<div class="banner ok">If your payment went through, Premium will show below in a moment.</div>';
+ }
+})();
+const MAXB=5*1024*1024;
+function photoPanel(u){
+ const nextRaw=qs.get('next')||'',next=/^\/[^/\\]/.test(nextRaw)?nextRaw:'';
+ const has=u.hasPhoto;
+ photoBox.innerHTML=`${photoSafetyNote()}
+  ${qs.get('photo')==='needed'&&!has?'<div class="banner warn" role="alert" style="margin-top:12px">Add a photo of yourself to post an item or ask for one.</div>':''}
+  <div class="photo-edit"><div id="photoPrev">${has?`<img class="who-photo xl" src="/api/users/${encodeURIComponent(u.id)}/photo?v=${Date.now()}" alt="Your photo">`:'<span class="who-photo none xl" aria-hidden="true">📷</span>'}</div>
+  <div><p class="hint" style="margin:0 0 8px">${has?'This is the photo the other person sees.':'No photo yet.'} Use a clear, recent photo of your face. JPEG, PNG or WebP, up to 5 MB. We remove location and camera data from it and shrink it.</p>
+  <label class="btn btn-green btn-sm" for="photoFile" style="cursor:pointer">${has?'Replace photo':'Add my photo'}</label><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:absolute;opacity:0;width:1px;height:1px">
+  ${has?' <button type="button" class="btn btn-ghost btn-sm" id="photoDel">Remove</button>':''}
+  <div class="hint" id="photoMsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+  ${has&&next?`<p style="margin:12px 0 0"><a class="btn btn-primary" href="${esc(next)}">Continue where you left off →</a></p>`:''}</div></div>
+  <p class="hint" style="margin:12px 0 0">Only people you’re exchanging with can see your photo, and only after they ask for your item or you pick them. It is never shown on listings or search.</p>`;
+ const msg=document.getElementById('photoMsg'),file=document.getElementById('photoFile');
+ file.onchange=()=>{const f=file.files[0];if(!f)return;msg.className='hint';
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type)){msg.className='hint bad';msg.textContent='Use a JPEG, PNG or WebP photo.';return}
+  if(f.size>MAXB){msg.className='hint bad';msg.textContent='That photo is over 5 MB. Choose a smaller one.';return}
+  const r=new FileReader();r.onload=async()=>{msg.textContent='Uploading…';
+   try{const j=await api('/api/me/photo',{method:'POST',body:{photo:r.result}});photoPanel(j.user);document.getElementById('photoMsg').className='hint ok';document.getElementById('photoMsg').textContent='Saved. Thanks!'}
+   catch(e){msg.className='hint bad';msg.textContent=e.message}};r.readAsDataURL(f)};
+ const del=document.getElementById('photoDel');if(del)del.onclick=async()=>{if(!confirm('Remove your photo? You will need to add one again before you can post or ask for items.'))return;await api('/api/me/photo',{method:'DELETE'});photoPanel({...u,hasPhoto:false})};
+}
+document.addEventListener('me',async({detail})=>{
+ if(!detail.user){location.href='/login';return}photoPanel(detail.user);
+ if(qs.get('photo')==='needed'||location.hash==='#photo')document.getElementById('photo').scrollIntoView();const u=detail.user;hello.textContent=`Hi${u.name?', '+u.name:''}!`;
+ consent.textContent=`Signed in as ${u.email}. You accepted Terms version ${u.consent?.termsVersion} on ${new Date(u.consent?.agreedAt).toLocaleString()}.`;
+ const s=u.subscription||{};const end=s.currentPeriodEnd?new Date(s.currentPeriodEnd).toLocaleDateString():'';
+ const portalBtn=u.stripeCustomerId?`<button class="btn btn-ghost" id="portal">Manage billing</button>`:'';
+ if(s.status==='active'||s.status==='trialing')sub.innerHTML=`<p>⭐ <b>Premium</b>, $2.99/month. Renews automatically${end?' on '+end:''}.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" id="cancel">Cancel subscription</button>${portalBtn}</div><p class="fine">One click. No calls, no hoops. Cancellation takes effect at the end of the billing period — you keep Premium until ${end||'then'} and will not be charged again.</p>`;
+ else if(s.status==='canceling')sub.innerHTML=`<p>Your Premium is <b>canceled</b> and will not renew. You keep access until ${end||'the end of the period'}.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-green btn-sm" id="resume">Resume Premium</button>${portalBtn}</div>`;
+ else sub.innerHTML=`<p>You're on the <b>Free</b> plan: unlimited searches, always free.</p><a class="btn btn-ghost" href="/pricing">See optional Premium ($2.99/mo)</a>`;
+ document.getElementById('cancel')?.addEventListener('click',async()=>{if(!confirm('Cancel Premium? You will keep access until the end of the current billing period and will not be charged again.'))return;const r=await api('/api/cancel',{method:'POST'});alert(r.message);location.reload()});
+ document.getElementById('resume')?.addEventListener('click',async()=>{await api('/api/resume',{method:'POST'});location.reload()});
+ document.getElementById('portal')?.addEventListener('click',async()=>{try{const r=await api('/api/billing-portal',{method:'POST'});location.href=r.url}catch(e){alert(e.message)}});
+ const {alerts:list,premium}=await api('/api/alerts');
+ alerts.innerHTML=!premium?'<p class="hint">Saved searches are part of Premium (searching itself is always free). <a href="/pricing">Upgrade</a></p>':list.length?`<table class="table"><tr><th>Search</th><th>Where</th><th></th></tr>${list.map(a=>`<tr><td><b>${esc(a.q||'Anything')}</b> ${esc(a.desc||'')}</td><td>${esc(a.loc)} · ${a.radius} mi</td><td><a href="/search?loc=${esc(a.loc)}&radius=${a.radius}&q=${encodeURIComponent(a.q)}&desc=${encodeURIComponent(a.desc)}">Run</a> · <a href="#" data-del="${a.id}">Delete</a></td></tr>`).join('')}</table>`:'<p class="hint">No saved searches yet. Run a search and tap “Save this search.”</p>';
+ alerts.querySelectorAll('[data-del]').forEach(el=>el.onclick=async e=>{e.preventDefault();await api('/api/alerts/'+el.dataset.del,{method:'DELETE'});location.reload()});
+});
+document.getElementById('logout').onclick=async()=>{await api('/api/logout',{method:'POST'});location.href='/'};
+
+document.addEventListener('me',async({detail})=>{
+ if(!detail.user)return;
+ const esc2=esc;
+ const renderListings=async()=>{
+  try{const r=await api('/api/my-listings');
+   myStats.innerHTML=r.completed?`Your giver rating: <span class="stars">${stars(r.average)}</span> <b>${r.average}</b> · ${r.completed} completed giveaway${r.completed===1?'':'s'} · <a href="/u/${esc2(r.profileId)}">View my public profile</a>`:`No completed giveaways yet. Your <a href="/u/${esc2(r.profileId)}">public profile</a> appears once someone confirms a pickup.`;
+   myListings.innerHTML=r.listings.length?r.listings.map(l=>{
+    const pk=l.pickup;const status=pk?(pk.status==='confirmed'?`✅ Picked up by ${esc2(pk.name)} · rated ${pk.rating}★`:`⏳ Picked up by ${esc2(pk.name)} · waiting for them to confirm`):l.status==='unavailable'?'Hidden: no longer available':'';
+    const rw=r.rewardsEnabled?(l.approved?' · 🎁 counts toward rewards':l.reported?' · ⚠️ reported, under review':pk&&pk.status==='selected'?'':' · counts after a confirmed pickup (3★+)'):'';
+    const edit=l.canEdit?`<a class="btn btn-ghost btn-sm" href="/post?id=${esc2(l.id)}">Edit</a>`:'';
+    return `<div class="my-listing" style="flex-wrap:wrap"><span><b>${esc2(l.title)}</b> <span class="hint">· ${new Date(l.postedAt).toLocaleDateString()}${rw}</span>${status?`<div class="hint">${status}</div>`:''}</span><span style="display:flex;gap:6px"><button class="btn btn-green btn-sm" data-req="${esc2(l.id)}">Requests${l.requestCount?` (${l.requestCount})`:''}</button>${edit}<button class="btn btn-ghost btn-sm" data-rm="${esc2(l.id)}">Remove</button></span><div class="reqbox" id="rq-${esc2(l.id)}" style="flex-basis:100%;display:none"></div></div>`}).join(''):'<p class="hint">You have not posted anything yet.</p>';
+   myListings.querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>{const bx=document.getElementById('rq-'+b.dataset.req);if(bx.style.display==='none'){bx.style.display='';renderOwner(b.dataset.req,bx,renderListings)}else bx.style.display='none'});
+   myListings.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this listing? Someone may already be coming for it.'))return;await api('/api/listings/'+b.dataset.rm,{method:'DELETE'});renderListings()});
+  }catch(e){myListings.textContent=e.message}};
+ renderListings();
+ renderPickups(document.getElementById('pickups')).then(()=>{if(location.hash==='#pickups')document.getElementById('pickupsPanel').scrollIntoView()}).catch(e=>{pickups.textContent=e.message});
+ try{const cfg=await api('/api/config');if(!cfg.rewards)return;
+  const g=await api('/api/rewards');if(!g||!g.enabled)return;
+  rewardsPanel.style.display='';
+  const pct=(h,n)=>Math.round(100*h/n);
+  const until=g.premiumUntil?new Date(g.premiumUntil).toLocaleDateString():'';
+  rewards.innerHTML=`<p style="margin:0 0 4px"><b>${g.toNextMonth.have} of ${g.toNextMonth.need} completed giveaways</b> toward your next free month</p><div class="progress"><i style="width:${pct(g.toNextMonth.have,g.toNextMonth.need)}%"></i></div>
+   <p style="margin:12px 0 4px"><b>${g.toFreeYear.have} of ${g.toFreeYear.need} completed giveaways</b> toward a free year of Premium</p><div class="progress"><i style="width:${pct(g.toFreeYear.have,g.toFreeYear.need)}%"></i></div>
+   <p class="hint" style="margin:10px 0 0">${g.approved} completed so far${g.awaitingConfirmation?`, ${g.awaitingConfirmation} waiting for the recipient to confirm`:''}. A giveaway counts when the person who picked it up confirms the pickup and rates it 3 stars or more, and the listing has a photo and a real description and was not reported.${until?` Free Premium from rewards until <b>${until}</b>.`:''}${g.monthsPending?` ${g.monthsPending} month(s) are waiting because of the ${g.capMonthsPerYear}-month yearly cap.`:''} <a href="/terms#rewards">Rewards terms</a></p>`;
+ }catch{}
+});
+
+document.addEventListener('me',async({detail})=>{
+ if(!detail.user)return;
+ const renderWanted=async()=>{
+  try{const w=await api('/api/wanted');
+   const sum=a=>[a.keywords.join(', '),...Object.entries(a.identifiers||{}).map(([k,v])=>`${k}: ${v.join(' / ')}`)].join(' · ')+(a.exclude.length?` · not: ${a.exclude.join(', ')}`:'')+` · ${esc(a.label||a.zip)} +${a.radius} mi`;
+   const noteHref=n=>(n.url&&/^https?:\/\//i.test(n.url))?n.url:`/search?loc=${esc(n.zip)}&radius=${esc(n.radius)}&q=${encodeURIComponent(n.title)}`;
+   wantedNotes.innerHTML=w.notifications.length?w.notifications.slice(0,8).map(n=>`<div class="note-row ${n.read?'':'unread'}">🔔 New match for “${esc(n.wantedName)}”: <a href="${noteHref(n)}"${n.source==='trashnothing'?' target="_blank" rel="noopener"':''}><b>${esc(n.title)}</b></a> <span class="hint">· ${n.source==='trashnothing'?'via Trash Nothing · ':''}${esc(n.neighborhood||'')} · ${new Date(n.at).toLocaleDateString()}</span></div>`).join(''):'';
+   wantedList.innerHTML=w.alerts.length?w.alerts.map(a=>`<div class="wanted-row"><div class="top"><span><b>${esc(a.name)}</b> <span class="chip ${a.status}">${a.status==='active'?'Active':a.status==='paused'?'Paused':'Paused: Premium ended'}</span></span><span style="display:flex;gap:6px">${a.status==='lapsed'?'<a class="btn btn-green btn-sm" href="/pricing">Resume with Premium</a>':`<button class="btn btn-ghost btn-sm" data-pw="${esc(a.id)}" data-p="${a.status==='paused'?0:1}">${a.status==='paused'?'Resume':'Pause'}</button>`}<button class="btn btn-ghost btn-sm" data-dw="${esc(a.id)}">Delete</button></span></div><div class="hint">${esc(sum(a))}</div><div class="hint">${a.matchCount} match${a.matchCount===1?'':'es'} so far${a.email?' · email me when email alerts are on':''}</div></div>`).join(''):'<p class="hint">No wanted-item alerts yet.</p>';
+   wantedList.querySelectorAll('[data-pw]').forEach(b=>b.onclick=async()=>{await api('/api/wanted/'+b.dataset.pw,{method:'PATCH',body:{paused:b.dataset.p==='1'}});renderWanted()});
+   wantedList.querySelectorAll('[data-dw]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this wanted-item alert?')){await api('/api/wanted/'+b.dataset.dw,{method:'DELETE'});renderWanted()}});
+   if(w.notifications.some(n=>!n.read))setTimeout(()=>api('/api/wanted/read',{method:'POST'}).catch(()=>{}),2500);
+   if(!w.premium)wantedList.insertAdjacentHTML('afterbegin',`<div class="banner warn upsell"><b>🔒 Premium feature.</b> Upgrade to create wanted-item alerts (up to ${w.max}). <a class="btn btn-green btn-sm" href="/pricing">See Premium</a></div>`);
+  }catch(e){wantedList.textContent=e.message}};
+ renderWanted();document.addEventListener('wanted-changed',renderWanted);
+ newWanted.onclick=()=>openWanted();
+ if(location.hash==='#wanted')setTimeout(()=>document.getElementById('wanted').scrollIntoView(),400);
+ try{const st=await api('/api/email-list/me');
+  elStatus.innerHTML={none:'You are not on our email list.',pending:'You signed up. We will ask you to confirm by email before we send anything.',subscribed:'You are subscribed to YupFree news and tips.',unsubscribed:'You unsubscribed. You can sign up again below.'}[st.status]+(st.unsubscribeUrl?` <a href="${esc(st.unsubscribeUrl)}">Unsubscribe</a>`:'');
+  emailListForm(document.getElementById('elForm'),'account',detail.user.email)}catch{}
+});
+</script></body></html>

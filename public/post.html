@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post a free item · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>
+<section class="page-pad"><div class="container"><div class="narrow panel" style="padding:34px;max-width:680px">
+ <h1 id="postTitle" style="margin:0 0 6px;letter-spacing:-.6px">Give something away</h1><div class="free-banner"><b>Free to list. Unlimited listings. No subscription needed.</b><span>Posting is always free, and so is searching. Premium is an optional extra for wanted-item alerts and saved searches.</span></div><p class="hint" style="margin:0 0 22px">Free items only. Your exact address is never shown; we display an approximate area.</p>
+ <div id="gate"></div>
+ <form class="form" id="f">
+  <div class="field"><label for="title">Title</label><input id="title" required maxlength="90" placeholder="e.g. Oak dresser with 6 drawers"></div>
+  <div class="field"><label for="description">Description</label><textarea id="description" rows="4" maxlength="1200" placeholder="Size, condition, any flaws, pickup details…"></textarea></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+   <div class="field"><label for="category">Category</label><select id="category"><option>Furniture</option><option>Kitchen</option><option>Appliances</option><option>Kids &amp; Baby</option><option>Books &amp; Media</option><option>Garden &amp; Plants</option><option>Sports &amp; Outdoors</option><option>Music</option><option>Office</option><option>Moving &amp; Packing</option><option>Other</option></select></div>
+   <div class="field"><label for="condition">Condition</label><select id="condition"><option>Like new</option><option selected>Good</option><option>Fair</option><option>For parts / needs repair</option></select></div>
+   <div class="field" style="grid-column:1/-1"><label for="zip">Item location: city, state or ZIP</label><input id="zip" data-place required maxlength="60" placeholder="Denver, CO or 80202"></div>
+   <div class="field"><label for="pickup">Pickup</label><select id="pickup"><option>Porch pickup</option><option>Curbside</option><option>Meet at a public spot</option></select></div>
+  </div>
+  <div class="field" id="statusField" hidden><label for="status">Status</label><select id="status"><option value="available">Still available</option><option value="unavailable">No longer available</option></select></div>
+  <div class="field"><label for="photo">Photos (optional, up to 5)</label>
+   <div class="photo-list" id="photoList" hidden></div>
+   <input id="photo" type="file" accept="image/png,image/jpeg,image/webp">
+   <span class="hint" id="photoHint">PNG, JPEG or WebP, under 4 MB each.</span></div>
+  <label class="check"><input type="checkbox" id="confirmFree"><span>This item is <b>free</b>. I won't ask for money, deposits or “holding fees.”</span></label>
+  <label class="check"><input type="checkbox" id="confirmSafe"><span>I checked <a href="https://www.cpsc.gov/Recalls" target="_blank" rel="noopener">CPSC.gov/Recalls</a>. This item is not recalled, not a <a href="/terms#prohibited" target="_blank">prohibited item</a>, and I've described any known defects honestly.</span></label>
+  <div class="error" id="err"></div><button class="btn btn-primary" id="postBtn">Post it free</button>
+ </form><div id="done"></div></div></div></section>
+<script src="/js/app.js"></script>
+<script>
+const params=new URLSearchParams(location.search);
+const editId=params.get('id');
+if(!editId){const z=params.get('zip');if(z&&/^\d{5}$/.test(z))document.getElementById('zip').value=z;else if(!z){const s=savedPlace();if(s)document.getElementById('zip').value=s}}
+const keptPhotos=[];
+const toData=file=>new Promise((res,rej)=>{if(!file)return res(null);if(file.size>4e6)return rej(new Error('Photo must be under 4 MB.'));const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error('Could not read that photo.'));fr.readAsDataURL(file)});
+function renderThumbs(){
+  photoList.hidden=!keptPhotos.length;
+  photoList.innerHTML=keptPhotos.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt="Listing photo ${i+1}"><button type="button" class="ph-rm" data-i="${i}" aria-label="Remove photo">×</button></div>`).join('');
+  photoList.querySelectorAll('.ph-rm').forEach(b=>b.onclick=()=>{keptPhotos.splice(+b.dataset.i,1);renderThumbs()});
+  photoHint.textContent=keptPhotos.length>=5?'You already have 5 photos. Remove one to add another.':'PNG, JPEG or WebP, under 4 MB each. Add one photo at a time, then save.';
+  photo.disabled=keptPhotos.length>=5;
+}
+document.addEventListener('me',async({detail})=>{
+  if(!detail.user){gate.innerHTML='<div class="banner info">You need a free account to post (no subscription needed). <a href="/signup?next=post"><b>Sign up</b></a> or <a href="/login">log in</a>.</div>';if(editId){f.hidden=true}return}
+  if(!detail.user.hasPhoto&&!editId){gate.innerHTML=needsPhotoPrompt('/post');postBtn.disabled=true}
+  if(!editId)return;
+  document.title='Edit your listing · YupFree';
+  postTitle.textContent='Edit your listing';
+  postBtn.textContent='Save changes';
+  statusField.hidden=false;
+  try{
+    const {listing}=await api('/api/listings/'+encodeURIComponent(editId));
+    if(!listing.canEdit){f.hidden=true;done.innerHTML='<div class="banner warn">This listing can’t be edited after the pickup was confirmed.</div><p><a class="btn btn-ghost" href="/account">Back to my listings</a></p>';return}
+    title.value=listing.title||'';description.value=listing.description||'';category.value=listing.category||'Furniture';
+    condition.value=listing.condition||'Good';zip.value=listing.zip||'';pickup.value=listing.pickup||'Porch pickup';
+    status.value=listing.status==='unavailable'?'unavailable':'available';
+    (listing.images||[]).forEach(src=>keptPhotos.push(src));renderThumbs();
+  }catch(e){f.hidden=true;done.innerHTML=`<div class="banner warn">${esc(e.message||'Listing not found.')}</div><p><a class="btn btn-ghost" href="/account">Back to my listings</a></p>`}
+});
+f.onsubmit=async e=>{e.preventDefault();err.textContent='';
+ try{
+  if(photo.files[0]&&keptPhotos.length>=5){err.textContent='You can add up to 5 photos. Remove one first.';return}
+  const photoData=await toData(photo.files[0]);
+  const body={title:title.value,description:description.value,category:category.value,condition:condition.value,zip:zip.value,pickup:pickup.value,confirmFree:confirmFree.checked,confirmSafe:confirmSafe.checked};
+  const listing=editId
+    ?(await api('/api/listings/'+encodeURIComponent(editId),{method:'PATCH',body:{...body,status:status.value,images:keptPhotos,photo:photoData}})).listing
+    :(await api('/api/listings',{method:'POST',body:{...body,photo:photoData}})).listing;
+  f.style.display='none';
+  done.innerHTML=`<div class="banner ok">${editId?'✅ Changes saved.':'🎉 Posted! Neighbors can now find it.'}</div><div class="grid">${card(listing)}</div><p><a class="btn btn-ghost" href="/search?loc=${listing.zip}&q=${encodeURIComponent((listing.title||'').split(' ')[0])}">See it in search</a> <a class="btn btn-ghost" href="/account">My listings</a> ${editId?'':'<button class="btn btn-green btn-sm" type="button" data-share="after-post">Tell a neighbor about YupFree</button>'}</p>`;
+ }catch(x){if(x.data&&x.data.needsPhoto){gate.innerHTML=needsPhotoPrompt('/post');gate.scrollIntoView()}else err.textContent=x.message}};
+</script></body></html>

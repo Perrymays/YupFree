@@ -1,0 +1,9 @@
+node_modules
+.env
+screenshots-final
+data/sources
+data/uploads
+data/users.json
+data/alert-log.json
+public/img/og
+public/social

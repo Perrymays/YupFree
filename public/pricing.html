@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pricing · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>
+<section class="page-pad"><div class="container center">
+ <h1 class="section-title">Find it free. Find it first.</h1><p class="section-sub">Searching is 100% free and unlimited, with no sign-up. Premium is an optional extra at $2.99 a month: “Alert me when it’s free” notifications and saved searches. Cancel anytime, online, in one click.</p>
+ <div class="free-banner narrow" style="text-align:left"><b>Giving things away is always free.</b> Free to list. Unlimited listings. No subscription needed.<span>Premium never gates posting or searching. It is only for wanted-item alerts and saved searches.</span></div>
+ <div id="msg"></div>
+ <div class="plans" style="text-align:left">
+  <div class="plan"><h3>Free</h3><div class="price">$0</div><p class="fine">Forever. No card needed.</p>
+   <ul><li><b>Unlimited searches</b>, no sign-up needed</li><li>Search by city, ZIP or area code + distance, anywhere in the US</li><li>Smart spelling correction</li><li>One-tap links to Marketplace, Craigslist, Nextdoor &amp; more</li><li><b>Free to list. Unlimited listings.</b> No subscription needed</li><li class="no">Saved searches</li><li class="no">“Alert me when it’s free”</li></ul>
+   <a class="btn btn-ghost" href="/signup">Create free account</a></div>
+  <div class="plan featured"><h3>Premium</h3><div class="price">$2.99<small> /month</small></div><p class="fine">Billed monthly. Cancel anytime.</p>
+   <ul><li><b>“Alert me when it’s free”</b>: up to 10 wanted-item alerts with up to 10 keywords and a travel radius, watching YupFree community listings and Trash Nothing (official API). Notifications in your account, plus email if you turn it on</li><li>Up to 20 saved searches you can re-run in one tap</li><li>Everything in Free: unlimited searches, always</li></ul>
+   <label class="check" style="margin-bottom:14px"><input type="checkbox" id="agreeAutoRenew"><span><b>I understand Premium costs $2.99/month plus any applicable tax and renews automatically each month until I cancel.</b> I can cancel anytime in my Account with one click, and I'll keep Premium until the end of the period I paid for. See <a href="/terms#subscription" target="_blank">subscription terms</a>.</span></label>
+   <button class="btn btn-green" id="buy">Start Premium for $2.99/mo</button><div class="error" id="err"></div>
+   <p class="fine" id="mode" style="margin:6px 0 0"></p></div>
+ </div>
+ <div class="faq narrow" style="text-align:left;margin-top:50px">
+  <details open><summary>How do I cancel?</summary><p>Go to Account → Subscription → “Cancel subscription.” One click, no phone calls, no chat required. You keep Premium until the end of your current billing period and won't be charged again.</p></details>
+  <details open><summary>Do I need Premium to list items?</summary><p>No. Free to list. Unlimited listings. No subscription needed. Posting is never behind a paywall, and neither is searching. Premium is only for wanted-item alerts and saved searches.</p></details>
+  <details><summary>Will I get a reminder before I'm charged?</summary><p>Yes. We email a receipt every month, and we'll email you before any price change. If we ever offer a free trial, we'll remind you before it converts to paid.</p></details>
+  <details><summary>Do you offer refunds?</summary><p>You can cancel anytime to stop future charges. Partial months generally aren't refunded except where required by law. Contact support if something went wrong and we'll make it right.</p></details>
+ </div></div></section>
+<script src="/js/app.js"></script>
+<script>
+api('/api/config').then(c=>{document.getElementById('mode').textContent=c.stripe?'Secure checkout by Stripe.':'Demo mode: Stripe keys are not set, so checkout is simulated. No card is charged.'});
+if(new URLSearchParams(location.search).get('checkout')==='canceled')document.getElementById('msg').innerHTML='<div class="banner info narrow">Checkout canceled. You were not charged.</div>';
+document.getElementById('buy').onclick=async()=>{const err=document.getElementById('err');err.textContent='';
+ if(!document.getElementById('agreeAutoRenew').checked){err.textContent='Please check the box to confirm the monthly auto-renewal terms.';return}
+ try{const r=await api('/api/checkout',{method:'POST',body:{agreeAutoRenew:true}});location.href=r.url}
+ catch(e){if(e.status===401)location.href='/signup?next=pricing';else err.textContent=e.message}};
+</script></body></html>
