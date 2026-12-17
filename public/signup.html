@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign up · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>
+<section class="page-pad"><div class="container"><div class="narrow panel" style="padding:34px">
+ <h1 style="margin:0 0 6px;letter-spacing:-.6px">Create your free account</h1><p class="hint" style="margin:0 0 22px">Save searches, post items, and upgrade to Premium anytime. Already have one? <a href="/login">Log in</a></p>
+ <form class="form" id="f">
+  <div class="field"><label for="name">First name</label><input id="name" required maxlength="80"></div>
+  <div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"></div>
+  <div class="field"><label for="password">Password (8+ characters)</label><input id="password" type="password" minlength="8" required autocomplete="new-password"></div>
+  <div class="field"><label for="password2">Re-enter password</label><input id="password2" type="password" minlength="8" required autocomplete="new-password" aria-describedby="pwErr"><div class="error" id="pwErr" role="alert" aria-live="polite"></div></div>
+  <label class="check"><input type="checkbox" id="agreeTerms"><span>I have read and agree to the <a href="/terms" target="_blank">Terms of Use</a> and <a href="/privacy" target="_blank">Privacy Policy</a>, including the <b>assumption of risk</b>, <b>limitation of liability</b>, and the <b>binding arbitration agreement and class-action waiver</b> (<a href="/terms#arbitration" target="_blank">Section 22</a>), and the <a href="/community" target="_blank">Community Guidelines</a>.</span></label>
+  <label class="check"><input type="checkbox" id="agreeAge"><span>I am at least 18 years old.</span></label>
+  <div class="error" id="err"></div>
+  <button class="btn btn-green" id="submit" type="submit" disabled>Create account</button>
+  <p class="fine" style="margin:0">We'll never sell your personal information. You can delete your account anytime.</p>
+ </form></div></div></section>
+<script src="/js/app.js"></script>
+<script>
+const t=document.getElementById('agreeTerms'),a=document.getElementById('agreeAge'),s=document.getElementById('submit');
+const upd=()=>s.disabled=!(t.checked&&a.checked);t.onchange=upd;a.onchange=upd;
+const pw=document.getElementById('password'),pw2=document.getElementById('password2'),pwErr=document.getElementById('pwErr');
+const MISMATCH='The passwords don\u2019t match. Re-enter the same password in both boxes.';
+const checkMatch=(final)=>{const bad=pw2.value!==''&&pw.value!==pw2.value;pwErr.textContent=bad?MISMATCH:(final&&pw2.value===''?'Re-enter your password to confirm it.':'');pw2.setAttribute('aria-invalid',bad||(final&&pw2.value==='')?'true':'false');return !pwErr.textContent};
+pw2.addEventListener('input',()=>checkMatch(false));pw.addEventListener('input',()=>{if(pw2.value)checkMatch(false)});
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('err');err.textContent='';
+ if(!checkMatch(true)){pw2.focus();return}
+ try{await api('/api/signup',{method:'POST',body:{name:name.value,email:email.value,password:password.value,confirmPassword:password2.value,agreeTerms:t.checked,agreeAge:a.checked,acq:yfAcq()}});
+  const next=new URLSearchParams(location.search).get('next');location.href=next==='pricing'||next==='checkout'?'/pricing':next==='post'?'/post':'/account?welcome=1'}
+ catch(x){err.textContent=x.message}};
+</script></body></html>

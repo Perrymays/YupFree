@@ -1,0 +1,43 @@
+<main class="mk" id="mk">
+ <aside class="mk-side" id="mkSide" aria-label="Location, filters and other places">
+  <div class="mk-intro">
+   <h1>All The Free Stuff In One Place!</h1>
+   <p class="lead">One search across free-item sites near you. <b>100% free, unlimited searches, no sign-up.</b> Listing is always free.</p>
+  </div>
+  <details class="mk-drawer" id="mkLoc" open>
+   <summary><span class="mk-sum-ic" aria-hidden="true">📍</span><span id="mkSummary">Set your location</span><span class="mk-sum-chev" aria-hidden="true">▾</span></summary>
+   <section class="mk-where">
+    <h2 class="mk-near">We searched everywhere for free items near <b id="mkNear">you</b></h2>
+    <form class="mk-form" id="sform">
+     <div class="field"><label for="loc">City, state or ZIP</label><input id="loc" name="loc" data-place placeholder="Denver, CO or 10001" required maxlength="60"></div>
+     <div class="field"><label for="radius">Distance: <b class="range-val" id="radiusVal">10 miles</b></label><input type="range" id="radius" name="radius" min="1" max="50" value="10"></div>
+     <div class="field"><label for="q">Item name</label><input id="q" name="q" placeholder="couch, bike, dresser…" autocomplete="off"></div>
+     <div class="field"><label for="desc">Description keywords</label><input id="desc" name="desc" placeholder="oak, teal, working…"></div>
+     <input type="hidden" id="category" name="category" value="">
+     <button class="btn btn-primary" type="submit">Search free items</button>
+    </form>
+    <div id="dym"></div>
+   </section>
+  </details>
+  <div class="mk-actions">
+   <div class="alert-cta-inline"><button class="btn btn-green" id="wantedBtn" type="button">🔔 Alert me when it’s free</button><p class="alert-under">We’ll even alert you when the free item you want becomes available.</p></div>
+   <a class="btn btn-primary" id="mkPost" href="/post">🎁 Post a free item</a>
+   <p class="mk-free-line">Free to list. Unlimited listings. No subscription needed.</p>
+   <button class="btn btn-ghost btn-sm" id="saveBtn" type="button">🔖 Save this search</button>
+  </div>
+  <details class="mk-drawer" id="mkMore" open>
+   <summary><span class="mk-sum-ic" aria-hidden="true">☰</span><span>Categories &amp; other places to look</span><span class="mk-sum-chev" aria-hidden="true">▾</span></summary>
+   <section class="mk-block"><h3>Categories</h3><div class="mk-cats" id="mkCats" role="group" aria-label="Categories"></div></section>
+   <section class="mk-block"><h3>Look on other sites</h3><div id="dlSide"><p class="hint" style="margin:0">Search a city or ZIP and one-tap searches for Facebook Marketplace, Craigslist, Nextdoor, OfferUp, Buy Nothing and Freecycle appear here.</p></div></section>
+   <section class="mk-block"><h3>👋 Invite neighbors</h3><p class="hint" style="margin:0 0 10px">More neighbors posting means more free stuff near you. Send them a link to give something away.</p><button class="btn btn-ghost btn-sm" type="button" onclick="invite()">Share invite link</button><span class="hint" id="inviteMsg" style="margin-left:8px"></span></section>
+   <section class="mk-block"><h3>Where these results come from</h3><div id="sourceList" class="hint"></div><a class="hint" href="/about-data">How we handle data →</a> · <a class="hint" href="/about">About YupFree &amp; our story →</a></section>
+   <section class="mk-block mk-safe"><h3>🛡️ Pickup safety</h3><p class="hint" style="margin:0">Meet in daylight, bring a friend, inspect items, and check <a href="https://www.cpsc.gov/Recalls" target="_blank" rel="noopener">CPSC recalls</a> before taking cribs, car seats or appliances. <a href="/safety">All tips</a></p></section>
+  </details>
+ </aside>
+ <section class="mk-main" aria-label="Free items">
+  <div class="mk-head"><div><h2 id="rtitle">Free items near you</h2><div class="hint" id="rsub"></div></div><span class="hint" id="usage"></span></div>
+  <div id="banners"></div>
+  <div class="grid mk-grid" id="yfResults"></div>
+  <div class="grid mk-grid" id="results"></div>
+ </section>
+</main>

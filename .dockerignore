@@ -1,0 +1,14 @@
+node_modules
+screenshots-final
+scripts/*
+!scripts/moderate.js
+!scripts/export-email-list.js
+!scripts/analytics-report.js
+!scripts/gate-report.js
+test
+.env
+*.zip
+.git
+public/uploads
+data/uploads
+data/sources

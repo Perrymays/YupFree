@@ -1,0 +1,409 @@
+abilene|Abilene|TX
+akroncanton|Akron|OH
+albanyga|Albany|GA
+albany|Albany|NY
+albuquerque|Albuquerque|NM
+altoona|Altoona|PA
+amarillo|Amarillo|TX
+ames|Ames|IA
+anchorage|Anchorage|AK
+annapolis|Annapolis|MD
+annarbor|Ann Arbor|MI
+appleton|Appleton|WI
+asheville|Asheville|NC
+ashtabula|Ashtabula|OH
+athensga|Athens|GA
+athensohio|Athens|OH
+atlanta|Atlanta|GA
+auburn|Auburn|AL
+augusta|Augusta|GA
+austin|Austin|TX
+bakersfield|Bakersfield|CA
+baltimore|Baltimore|MD
+batonrouge|Baton Rouge|LA
+battlecreek|Battle Creek|MI
+beaumont|Beaumont|TX
+bellingham|Bellingham|WA
+bemidji|Bemidji|MN
+bend|Bend|OR
+billings|Billings|MT
+binghamton|Binghamton|NY
+bham|Birmingham|AL
+bismarck|Bismarck|ND
+bloomington|Bloomington|IN
+bn|Bloomington|IL
+boise|Boise|ID
+boone|Boone|NC
+boston|Boston|MA
+boulder|Boulder|CO
+bgky|Bowling Green|KY
+bozeman|Bozeman|MT
+brainerd|Brainerd|MN
+brownsville|Brownsville|TX
+brunswick|Brunswick|GA
+buffalo|Buffalo|NY
+butte|Butte|MT
+capecod|Hyannis|MA
+catskills|Kingston|NY
+cedarrapids|Cedar Rapids|IA
+cenla|Alexandria|LA
+centralmich|Mount Pleasant|MI
+cnj|Trenton|NJ
+chambana|Champaign|IL
+charleston|Charleston|SC
+charlestonwv|Charleston|WV
+charlotte|Charlotte|NC
+charlottesville|Charlottesville|VA
+chattanooga|Chattanooga|TN
+chautauqua|Jamestown|NY
+chicago|Chicago|IL
+chico|Chico|CA
+chillicothe|Chillicothe|OH
+cincinnati|Cincinnati|OH
+clarksville|Clarksville|TN
+cleveland|Cleveland|OH
+clovis|Clovis|NM
+collegestation|College Station|TX
+cosprings|Colorado Springs|CO
+columbiamo|Columbia|MO
+columbia|Columbia|SC
+columbusga|Columbus|GA
+columbus|Columbus|OH
+cookeville|Cookeville|TN
+corpuschristi|Corpus Christi|TX
+corvallis|Corvallis|OR
+chambersburg|Chambersburg|PA
+dallas|Dallas|TX
+danville|Danville|VA
+daytona|Daytona Beach|FL
+dayton|Dayton|OH
+decatur|Decatur|IL
+nacogdoches|Nacogdoches|TX
+delaware|Dover|DE
+delrio|Del Rio|TX
+denver|Denver|CO
+desmoines|Des Moines|IA
+detroit|Detroit|MI
+dothan|Dothan|AL
+dubuque|Dubuque|IA
+duluth|Duluth|MN
+eastco|Limon|CO
+newlondon|New London|CT
+eastky|Pikeville|KY
+eastnc|Greenville|NC
+martinsburg|Martinsburg|WV
+easternshore|Salisbury|MD
+eastidaho|Idaho Falls|ID
+eastoregon|Pendleton|OR
+eauclaire|Eau Claire|WI
+elko|Elko|NV
+elmira|Elmira|NY
+elpaso|El Paso|TX
+erie|Erie|PA
+eugene|Eugene|OR
+evansville|Evansville|IN
+fairbanks|Fairbanks|AK
+fargo|Fargo|ND
+farmington|Farmington|NM
+fayar|Fayetteville|AR
+fayetteville|Fayetteville|NC
+fingerlakes|Ithaca|NY
+flagstaff|Flagstaff|AZ
+flint|Flint|MI
+shoals|Florence|AL
+florencesc|Florence|SC
+keys|Key West|FL
+fortcollins|Fort Collins|CO
+fortdodge|Fort Dodge|IA
+fortsmith|Fort Smith|AR
+fortwayne|Fort Wayne|IN
+frederick|Frederick|MD
+fredericksburg|Fredericksburg|VA
+fresno|Fresno|CA
+fortmyers|Fort Myers|FL
+gadsden|Gadsden|AL
+gainesville|Gainesville|FL
+galveston|Galveston|TX
+glensfalls|Glens Falls|NY
+goldcountry|Auburn|CA
+grandforks|Grand Forks|ND
+grandisland|Grand Island|NE
+grandrapids|Grand Rapids|MI
+greatfalls|Great Falls|MT
+greenbay|Green Bay|WI
+greensboro|Greensboro|NC
+greenville|Greenville|SC
+gulfport|Gulfport|MS
+norfolk|Norfolk|VA
+hanford|Hanford|CA
+harrisburg|Harrisburg|PA
+harrisonburg|Harrisonburg|VA
+hartford|Hartford|CT
+hattiesburg|Hattiesburg|MS
+honolulu|Honolulu|HI
+helena|Helena|MT
+hickory|Hickory|NC
+rockies|Steamboat Springs|CO
+hiltonhead|Hilton Head Island|SC
+holland|Holland|MI
+houma|Houma|LA
+houston|Houston|TX
+hudsonvalley|Poughkeepsie|NY
+humboldt|Eureka|CA
+huntington|Huntington|WV
+huntsville|Huntsville|AL
+imperial|El Centro|CA
+indianapolis|Indianapolis|IN
+inlandempire|Riverside|CA
+iowacity|Iowa City|IA
+ithaca|Ithaca|NY
+jxn|Jackson|MI
+jackson|Jackson|MS
+jacksontn|Jackson|TN
+jacksonville|Jacksonville|FL
+onslow|Jacksonville|NC
+janesville|Janesville|WI
+jerseyshore|Toms River|NJ
+jonesboro|Jonesboro|AR
+joplin|Joplin|MO
+kalamazoo|Kalamazoo|MI
+kalispell|Kalispell|MT
+kansascity|Kansas City|MO
+kenai|Kenai|AK
+kpr|Kennewick|WA
+racine|Racine|WI
+killeen|Killeen|TX
+kirksville|Kirksville|MO
+klamath|Klamath Falls|OR
+knoxville|Knoxville|TN
+kokomo|Kokomo|IN
+lacrosse|La Crosse|WI
+lafayette|Lafayette|LA
+tippecanoe|Lafayette|IN
+lakecharles|Lake Charles|LA
+lakeland|Lakeland|FL
+loz|Osage Beach|MO
+lancaster|Lancaster|PA
+lansing|Lansing|MI
+laredo|Laredo|TX
+lasalle|Ottawa|IL
+lascruces|Las Cruces|NM
+lasvegas|Las Vegas|NV
+lawrence|Lawrence|KS
+lawton|Lawton|OK
+allentown|Allentown|PA
+lewiston|Lewiston|ID
+lexington|Lexington|KY
+limaohio|Lima|OH
+lincoln|Lincoln|NE
+littlerock|Little Rock|AR
+logan|Logan|UT
+longisland|Hempstead|NY
+losangeles|Los Angeles|CA
+louisville|Louisville|KY
+lubbock|Lubbock|TX
+lynchburg|Lynchburg|VA
+macon|Macon|GA
+madison|Madison|WI
+maine|Portland|ME
+ksu|Manhattan|KS
+mankato|Mankato|MN
+mansfield|Mansfield|OH
+masoncity|Mason City|IA
+mattoon|Mattoon|IL
+mcallen|McAllen|TX
+meadville|Meadville|PA
+medford|Medford|OR
+memphis|Memphis|TN
+mendocino|Ukiah|CA
+merced|Merced|CA
+meridian|Meridian|MS
+milwaukee|Milwaukee|WI
+minneapolis|Minneapolis|MN
+missoula|Missoula|MT
+mobile|Mobile|AL
+modesto|Modesto|CA
+mohave|Kingman|AZ
+monroe|Monroe|LA
+monroemi|Monroe|MI
+monterey|Monterey|CA
+montgomery|Montgomery|AL
+morgantown|Morgantown|WV
+moseslake|Moses Lake|WA
+muncie|Muncie|IN
+muskegon|Muskegon|MI
+myrtlebeach|Myrtle Beach|SC
+nashville|Nashville|TN
+nh|Concord|NH
+newhaven|New Haven|CT
+neworleans|New Orleans|LA
+blacksburg|Blacksburg|VA
+newyork|New York|NY
+lakecity|Lake City|FL
+nd|Minot|ND
+nesd|Aberdeen|SD
+nmi|Marquette|MI
+wheeling|Wheeling|WV
+northernwi|Rhinelander|WI
+newjersey|Newark|NJ
+northmiss|Tupelo|MS
+northplatte|North Platte|NE
+nwct|Torrington|CT
+nwga|Rome|GA
+nwks|Hays|KS
+enid|Enid|OK
+ocala|Ocala|FL
+odessa|Odessa|TX
+ogden|Ogden|UT
+okaloosa|Fort Walton Beach|FL
+oklahomacity|Oklahoma City|OK
+olympic|Port Angeles|WA
+omaha|Omaha|NE
+oneonta|Oneonta|NY
+orangecounty|Santa Ana|CA
+oregoncoast|Newport|OR
+orlando|Orlando|FL
+outerbanks|Nags Head|NC
+owensboro|Owensboro|KY
+palmsprings|Palm Springs|CA
+panamacity|Panama City|FL
+parkersburg|Parkersburg|WV
+pensacola|Pensacola|FL
+peoria|Peoria|IL
+philadelphia|Philadelphia|PA
+phoenix|Phoenix|AZ
+csd|Pierre|SD
+pittsburgh|Pittsburgh|PA
+plattsburgh|Plattsburgh|NY
+poconos|Stroudsburg|PA
+porthuron|Port Huron|MI
+portland|Portland|OR
+potsdam|Potsdam|NY
+prescott|Prescott|AZ
+provo|Provo|UT
+pueblo|Pueblo|CO
+pullman|Pullman|WA
+quadcities|Davenport|IA
+raleigh|Raleigh|NC
+rapidcity|Rapid City|SD
+reading|Reading|PA
+redding|Redding|CA
+reno|Reno|NV
+providence|Providence|RI
+richmondin|Richmond|IN
+richmond|Richmond|VA
+roanoke|Roanoke|VA
+rmn|Rochester|MN
+rochester|Rochester|NY
+rockford|Rockford|IL
+roseburg|Roseburg|OR
+roswell|Roswell|NM
+sacramento|Sacramento|CA
+saginaw|Saginaw|MI
+salem|Salem|OR
+salina|Salina|KS
+saltlakecity|Salt Lake City|UT
+sanangelo|San Angelo|TX
+sanantonio|San Antonio|TX
+sandiego|San Diego|CA
+sandusky|Sandusky|OH
+slo|San Luis Obispo|CA
+sanmarcos|San Marcos|TX
+santabarbara|Santa Barbara|CA
+santafe|Santa Fe|NM
+santamaria|Santa Maria|CA
+sarasota|Sarasota|FL
+savannah|Savannah|GA
+scottsbluff|Scottsbluff|NE
+scranton|Scranton|PA
+seattle|Seattle|WA
+sfbay|San Francisco|CA
+sheboygan|Sheboygan|WI
+showlow|Show Low|AZ
+shreveport|Shreveport|LA
+sierravista|Sierra Vista|AZ
+siouxcity|Sioux City|IA
+siouxfalls|Sioux Falls|SD
+siskiyou|Yreka|CA
+skagit|Mount Vernon|WA
+southbend|South Bend|IN
+southcoast|New Bedford|MA
+juneau|Juneau|AK
+ottumwa|Ottumwa|IA
+seks|Pittsburg|KS
+semo|Cape Girardeau|MO
+carbondale|Carbondale|IL
+smd|Waldorf|MD
+swv|Beckley|WV
+miami|Miami|FL
+southjersey|Camden|NJ
+swks|Dodge City|KS
+swmi|Benton Harbor|MI
+marshall|Marshall|TX
+natchez|Natchez|MS
+bigbend|Alpine|TX
+swva|Abingdon|VA
+spacecoast|Melbourne|FL
+spokane|Spokane|WA
+springfieldil|Springfield|IL
+springfield|Springfield|MO
+pennstate|State College|PA
+statesboro|Statesboro|GA
+staugustine|Saint Augustine|FL
+stcloud|Saint Cloud|MN
+stgeorge|Saint George|UT
+stillwater|Stillwater|OK
+stjoseph|Saint Joseph|MO
+stlouis|Saint Louis|MO
+stockton|Stockton|CA
+susanville|Susanville|CA
+syracuse|Syracuse|NY
+tallahassee|Tallahassee|FL
+tampa|Tampa|FL
+terrehaute|Terre Haute|IN
+texarkana|Texarkana|TX
+texoma|Sherman|TX
+thumb|Bad Axe|MI
+toledo|Toledo|OH
+topeka|Topeka|KS
+treasure|Vero Beach|FL
+tricities|Johnson City|TN
+tucson|Tucson|AZ
+tulsa|Tulsa|OK
+tuscaloosa|Tuscaloosa|AL
+tuscarawas|New Philadelphia|OH
+twinfalls|Twin Falls|ID
+twintiers|Corning|NY
+easttexas|Tyler|TX
+up|Escanaba|MI
+utica|Utica|NY
+valdosta|Valdosta|GA
+ventura|Ventura|CA
+vermont|Montpelier|VT
+victoriatx|Victoria|TX
+visalia|Visalia|CA
+waco|Waco|TX
+washingtondc|Washington|DC
+waterloo|Waterloo|IA
+watertown|Watertown|NY
+wausau|Wausau|WI
+wenatchee|Wenatchee|WA
+quincy|Quincy|IL
+westky|Paducah|KY
+westmd|Cumberland|MD
+westernmass|Springfield|MA
+westslope|Grand Junction|CO
+wichitafalls|Wichita Falls|TX
+wichita|Wichita|KS
+williamsport|Williamsport|PA
+wilmington|Wilmington|NC
+winchester|Winchester|VA
+winstonsalem|Winston-Salem|NC
+worcester|Worcester|MA
+wyoming|Casper|WY
+yakima|Yakima|WA
+york|York|PA
+youngstown|Youngstown|OH
+yubasutter|Yuba City|CA
+yuma|Yuma|AZ
+zanesville|Zanesville|OH

@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-site-verification" content="hcp77-6nzsEimeJdGmYxfUDkkmQYQR1z82tf_kDeDUI" />
+<title>Giver profile · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>
+<section class="page-pad"><div class="container" style="max-width:760px"><div id="profile"><div class="empty">Loading…</div></div></div></section>
+<script src="/js/app.js"></script>
+<script>
+const id=decodeURIComponent(location.pathname.split('/').pop());
+(async()=>{
+ const box=document.getElementById('profile');
+ try{
+  const p=await api('/api/users/'+encodeURIComponent(id)+'/profile');
+  document.title=p.name+' · Giver profile · YupFree';
+  const since=new Date(p.memberSince).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  box.innerHTML=`<div class="panel profile-head"><div class="avatar" aria-hidden="true">${esc(p.name[0]||'?')}</div><div><h1 style="margin:0">${esc(p.name)}</h1><div class="hint">YupFree member since ${esc(since)}</div></div></div>
+  <div class="panel stat-row"><div class="stat"><div class="big">${p.completed?`<span class="stars">★</span> ${p.average}`:'–'}</div><div class="hint">${p.completed?'average rating':'no ratings yet'}</div></div>
+   <div class="stat"><div class="big">${p.completed}</div><div class="hint">completed giveaway${p.completed===1?'':'s'}</div></div>
+   <div class="stat"><div class="big">${p.activeListings}</div><div class="hint">item${p.activeListings===1?'':'s'} available now</div></div></div>
+  <div class="panel"><h3>Reviews from people who picked up</h3><p class="hint" style="margin-top:0">Only people who actually picked up an item can leave a review, and each pickup is reviewed once.</p><div id="reviews"></div></div>`;
+  document.getElementById('reviews').innerHTML=p.reviews.length?p.reviews.map(r=>`<div class="review"><div><span class="stars">${stars(r.rating)}</span> <b>${r.rating}.0</b> <span class="hint">· ${esc(r.reviewer)} · ${new Date(r.at).toLocaleDateString()} · picked up “${esc(r.item)}”</span></div>${r.text?`<p style="margin:6px 0">${esc(r.text)}</p>`:'<p class="hint" style="margin:6px 0">No written review.</p>'}<a href="#" class="hint" data-report="${esc(r.id)}">Report this review</a></div>`).join(''):'<p class="hint">No reviews yet.</p>';
+  box.querySelectorAll('[data-report]').forEach(a=>a.onclick=async e=>{e.preventDefault();const reason=prompt('Why are you reporting this review? (fake, abusive, spam, personal info…)');if(!reason)return;try{await api('/api/reviews/'+encodeURIComponent(a.dataset.report)+'/report',{method:'POST',body:{reason}});a.textContent='Reported. Thank you, our team will take a look.';a.onclick=null}catch(err){alert(err.status===401?'Log in to report a review.':err.message)}});
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+})();
+</script></body></html>
