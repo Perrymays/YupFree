@@ -9,3 +9,6 @@ replace with licensed photos (e.g. Unsplash/Pexels license, or your own photogra
 Listing photos from real users and partner APIs belong to their owners.
 
 favicon.svg / logo: original vector created for this prototype.
+
+nativity.jpg: photo supplied by the site owner for the temporary Christmas look
+(North Pole page). Cropped and compressed for the web; not a stock photo.

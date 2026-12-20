@@ -95,6 +95,7 @@ const STATIC_META = {
   '/community': { title: 'Community Guidelines & Prohibited Items · YupFree', desc: 'What you can and can’t give away on YupFree, how to treat people, meetup safety rules and how reporting works.' },
   '/privacy': { title: 'Privacy Policy · YupFree', desc: 'How YupFree handles your information, including our cookie-free analytics.' },
   '/signup': { noindex: true }, '/login': { noindex: true }, '/account': { noindex: true },
+  '/north-pole': { title: 'North Pole · YupFree', desc: 'A nativity scene from the North Pole visit on YupFree.', noindex: true },
 };
 const staticCache = new Map();
 // <!--include:name--> in a static page is replaced with public/partials/name.html (shared by / and /search).
@@ -115,6 +116,7 @@ function staticPage(route, file) {
   // Keep the page's own <title>/<meta description>; add only what is missing.
   const extra = tags.replace(/<meta charset="utf-8">/, '').replace(/<meta name="viewport"[^>]*>/, '').replace(/<title>.*?<\/title>/, '').replace(hasDesc ? /<meta name="description"[^>]*>/ : /$^/, '');
   html = html.replace('</head>', `${extra}</head>`);
+  if (!html.includes('/js/xmas.js')) html = html.replace('</head>', '<script src="/js/xmas.js"></script></head>');
   if (!/<title>/.test(html)) html = html.replace('<head>', `<head><title>${esc(title)}</title>`);
   for (const k of [...staticCache.keys()]) if (k.startsWith(route + '|')) staticCache.delete(k);
   staticCache.set(key, html); return html;
@@ -180,7 +182,7 @@ function cityPage(c, opts = {}) {
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(([qq, a]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
   const zipLinks = c.zips.map((z) => `<a class="chip zip" href="${esc(`/search?loc=${z}&radius=${c.radius}`)}">${z}</a>`).join(' ');
-  return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, image: img, jsonld, noindex: Boolean(opts.noindex) })}<link rel="stylesheet" href="/css/styles.css"></head><body>
+  return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, image: img, jsonld, noindex: Boolean(opts.noindex) })}<link rel="stylesheet" href="/css/styles.css"><script src="/js/xmas.js"></script></head><body>
 <main>
 <section class="city-hero"><div class="container">
  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YupFree</a> › <a href="/free-stuff">Free stuff by city</a> › ${esc(c.name)}</nav>
@@ -297,7 +299,7 @@ function hubPage() {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YupFree', item: BASE + '/' }, { '@type': 'ListItem', position: 2, name: 'Free stuff by city', item: BASE + urlPath }] }];
   const states = [...new Map(cities.map((c) => [c.st || 'TX', c.stName || 'Texas'])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const rows = cities.filter((c) => !c.metro).map((c) => `<tr><td><a href="/free-stuff/${c.slug}"><b>${esc(c.name)}</b></a></td><td>${esc(BULK[c.slug][0])}</td><td>${esc(BULK[c.slug][1])}</td></tr>`).join('');
-  return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, jsonld })}<link rel="stylesheet" href="/css/styles.css"></head><body>
+  return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, jsonld })}<link rel="stylesheet" href="/css/styles.css"><script src="/js/xmas.js"></script></head><body>
 <main>
 <section class="city-hero"><div class="container">
  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YupFree</a> › Free stuff by city</nav>
@@ -371,7 +373,7 @@ function bulkyBlock(c) {
   return `<p>We have not verified ${esc(c.name)}’s bulky-item rules, so we do not publish them. Before you set anything at the curb, check the city’s solid-waste or public works page, or call the city. Some cities charge a fee or fine early set-outs.</p>`;
 }
 function pageShell({ title, desc, urlPath, jsonld, noindex, body, script = '' }) {
-  return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, jsonld, noindex })}<link rel="stylesheet" href="/css/styles.css"></head><body>
+  return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, jsonld, noindex })}<link rel="stylesheet" href="/css/styles.css"><script src="/js/xmas.js"></script></head><body>
 <main>
 ${body}
 </main>

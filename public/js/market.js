@@ -59,7 +59,7 @@ function emptyState(d) {
 }
 function welcome() {
   return `<div class="empty mk-welcome" style="grid-column:1/-1"><h3>Free stuff near you, in one place</h3><p>Enter your city or ZIP in the box on the left to see free items from YupFree neighbors and Trash Nothing. Or try a big city:</p>
-  <div class="mk-quick">${QUICK.map((c) => `<button type="button" class="chip big" data-loc="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
+  <div class="mk-quick">${document.documentElement.classList.contains('xmas') ? `<a class="chip big" href="/north-pole" data-xmas-link>North Pole</a>` : ''}${QUICK.map((c) => `<button type="button" class="chip big" data-loc="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
 }
 async function invite() {
   const zip = LAST && (LAST.location.zip || (LAST.location.kind === 'zip' ? LAST.location.code : '')) || '';
@@ -73,6 +73,7 @@ function go(over = {}) {
   const p = new URLSearchParams({ loc: f.loc.value, radius: f.radius.value, q: f.q.value, desc: f.desc.value, category: f.category.value, nocorrect: params.get('nocorrect') || '', ...over });
   params.set('nocorrect', p.get('nocorrect') || '');
   for (const [k, v] of [...p]) if (!v) p.delete(k);
+  const xmas = params.get('xmas'); if (xmas) p.set('xmas', xmas);
   history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); run(p);
 }
 // Remember the same search for 10 minutes in this tab so a refresh or coming back to the page does not use another free search.

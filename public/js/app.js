@@ -1,5 +1,6 @@
 // Shared header/footer, helpers and listing cards.
 const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0f766e"/><path d="M11 21c0-5 4-9 9-9s9 4 9 9-4 8-9 8c-3 0-5-1-6.5-2.5" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/><path d="M13.5 26.5 9 31" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="21" r="3.2" fill="#f97352"/></svg>`;
+const LOGO_XMAS = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#157a3a"/><path d="M11 21c0-5 4-9 9-9s9 4 9 9-4 8-9 8c-3 0-5-1-6.5-2.5" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/><path d="M13.5 26.5 9 31" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="21" r="3.2" fill="#c41e3a"/></svg>`;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 async function api(url, opts = {}) {
@@ -68,16 +69,21 @@ const LOGO_POSITION = 'left';
 const IC = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON_BELL = IC('<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/>');
 const ICON_INBOX = IC('<path d="M3 13l2.5-7.5A2 2 0 0 1 7.4 4h9.2a2 2 0 0 1 1.9 1.5L21 13"/><path d="M3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5h-5.5a2.5 2.5 0 0 1-5 0H3z"/>');
+const XMAS_TREE = `<span class="xmas-tree" aria-hidden="true"><svg viewBox="0 0 32 36"><polygon points="16,2 27,16 5,16" fill="#157a3a"/><polygon points="16,10 29,26 3,26" fill="#0f5132"/><rect x="13.5" y="26" width="5" height="7" rx="1" fill="#7c4a1e"/><polygon points="16,1 17.2,4.2 20.6,4.2 17.9,6.2 18.9,9.4 16,7.4 13.1,9.4 14.1,6.2 11.4,4.2 14.8,4.2" fill="#f5c542"/><circle cx="12" cy="14" r="1.5" fill="#c41e3a"/><circle cx="20" cy="15" r="1.5" fill="#f5c542"/><circle cx="16" cy="21" r="1.6" fill="#c41e3a"/><circle cx="11" cy="22" r="1.4" fill="#f8fafc"/><circle cx="21" cy="22.5" r="1.4" fill="#c41e3a"/></svg></span>`;
+const CANDY_BURGER = `<svg class="candy-burger" viewBox="0 0 42 32" width="36" height="26" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h24c4.2 0 6.5 2.2 6.5 5.2" stroke="#9f1239" stroke-width="5.2"/><path d="M5 7h24c4.2 0 6.5 2.2 6.5 5.2" stroke="#fff7f4" stroke-width="2.1" stroke-dasharray="3.2 3.6"/><path d="M5 15h24c4.2 0 6.5 2.2 6.5 5.2" stroke="#0f5132" stroke-width="5.2"/><path d="M5 15h24c4.2 0 6.5 2.2 6.5 5.2" stroke="#fff7f4" stroke-width="2.1" stroke-dasharray="3.2 3.6"/><path d="M5 23h24c4.2 0 6.5 2.2 6.5 5.2" stroke="#9f1239" stroke-width="5.2"/><path d="M5 23h24c4.2 0 6.5 2.2 6.5 5.2" stroke="#fff7f4" stroke-width="2.1" stroke-dasharray="3.2 3.6"/></g></svg>`;
+function xmasOn() { return document.documentElement.classList.contains('xmas'); }
+function logoMark() { return xmasOn() ? LOGO_XMAS : LOGO; }
 function header() {
+  const xmas = xmasOn();
   return `<header class="site-header logo-${LOGO_POSITION}"><div class="container nav">
-  <a class="brand brand-sm" href="/">${LOGO}<span>Yup<b>Free</b></span></a>
+  <a class="brand brand-sm" href="/">${logoMark()}${xmas ? XMAS_TREE : ''}<span>Yup<b>Free</b></span></a>
   <nav class="nav-links" id="navLinks" aria-label="Main"><a href="/search">Find free stuff</a><a href="/post">Give something</a><a href="/pricing">Pricing</a><a href="/safety">Safety</a><a href="/faq">FAQ</a><a class="nav-signup" href="/signup">Sign up free</a></nav>
   <div class="nav-actions">
    <a class="nav-ic" id="navAlerts" href="/account#wanted" title="Alerts: matches for your “Alert me when it’s free” items">${ICON_BELL}<span class="nav-lbl">Alerts</span><b class="nav-badge" id="badgeAlerts" hidden></b></a>
    <a class="nav-ic" id="navMsgs" href="/account#pickups" title="Messages: pickup requests and intros">${ICON_INBOX}<span class="nav-lbl">Messages</span><b class="nav-badge" id="badgeMsgs" hidden></b></a>
    <span id="authLinks"><a class="btn btn-green btn-sm" href="/login">Log in</a></span>
-   <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">☰</button>
-  </div></div></header>`;
+   <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks">${xmas ? CANDY_BURGER : '☰'}</button>
+  </div></div>${xmas ? '<p class="xmas-verse">For unto us a child is born…</p>' : ''}</header>`;
 }
 function wireHeader() {
   const btn = document.getElementById('menuBtn'), nav = document.getElementById('navLinks');
@@ -99,7 +105,7 @@ function accountMenu(user, premium) {
 function setBadge(id, n) { const b = document.getElementById(id); if (!b) return; n = Number(n) || 0; b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n); }
 function footer() {
   return `<footer class="site-footer"><div class="container"><div class="footer-grid">
-  <div><a class="brand" href="/" style="color:#fff">${LOGO}<span>Yup<b>Free</b></span></a><p style="max-width:320px;font-size:14px">Yup, it's free. One search across community giveaways, partner networks and the big marketplaces, anywhere in the US.</p></div>
+  <div><a class="brand" href="/" style="color:#fff">${logoMark()}${xmasOn() ? XMAS_TREE : ''}<span>Yup<b>Free</b></span></a><p style="max-width:320px;font-size:14px">Yup, it's free. One search across community giveaways, partner networks and the big marketplaces, anywhere in the US.</p></div>
   <div><h4>Product</h4><a href="/search">Search</a><a href="/free-stuff">Free stuff by city</a><a href="/free-stuff-near-me">Free stuff near me</a><a href="/free-stuff-on-offerup-and-marketplace">OfferUp &amp; Marketplace searches</a><a href="/curb-alerts-near-me">Curb alerts near me</a><a href="/post">Post a free item</a><a href="/pricing">Pricing</a><a href="/account">My account &amp; alerts</a><a href="#share" data-share="footer">Share YupFree</a></div>
   <div><h4>Help</h4><a href="/about">About &amp; our story</a><a href="/safety">Safety tips</a><a href="/community">Community guidelines</a><a href="/faq">FAQ</a><a href="/about-data">Where listings come from</a><a href="mailto:support@yupfree.com">Contact support</a></div>
   <div><h4>Legal</h4><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/community#prohibited">Prohibited items</a><a href="/terms#subscription">Cancel anytime policy</a><a href="/privacy#ccpa">Do Not Sell or Share My Info</a></div></div>
@@ -172,6 +178,19 @@ function bindCards(container, list) {
   container.querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => openListing(list.find((x) => x.id === el.dataset.id))));
 }
 document.addEventListener('DOMContentLoaded', mountChrome);
+// Keep an explicit Christmas preview flag on in-site links so owner review can move between pages.
+document.addEventListener('DOMContentLoaded', () => {
+  const flag = new URLSearchParams(location.search).get('xmas');
+  if (flag !== 'preview' && flag !== 'off' && flag !== '1' && flag !== '0') return;
+  document.querySelectorAll('a[href^="/"]').forEach((a) => {
+    try {
+      const u = new URL(a.getAttribute('href'), location.origin);
+      if (u.origin !== location.origin) return;
+      u.searchParams.set('xmas', flag);
+      a.setAttribute('href', u.pathname + u.search + u.hash);
+    } catch {}
+  });
+});
 
 // ---- Profile photos: required to post or ask; shown only to the other person in an exchange ----
 const SAFETY_HEAD = 'For your safety: know who you’re meeting.';
