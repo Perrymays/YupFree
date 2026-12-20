@@ -127,7 +127,7 @@ app.get('/go/:code', (req, res) => {
   if (!l) return res.redirect(302, '/');
   res.redirect(302, `${l.path}?${new URLSearchParams(l.utm).toString()}`);
 });
-const STATIC_ROUTES = { '/': 'index.html', '/search': 'search.html', '/pricing': 'pricing.html', '/signup': 'signup.html', '/login': 'login.html', '/account': 'account.html', '/post': 'post.html', '/safety': 'safety.html', '/faq': 'faq.html', '/terms': 'terms.html', '/privacy': 'privacy.html', '/community': 'community.html', '/about-data': 'about-data.html', '/about': 'about.html' };
+const STATIC_ROUTES = { '/': 'index.html', '/search': 'search.html', '/pricing': 'pricing.html', '/signup': 'signup.html', '/login': 'login.html', '/account': 'account.html', '/post': 'post.html', '/safety': 'safety.html', '/faq': 'faq.html', '/terms': 'terms.html', '/privacy': 'privacy.html', '/community': 'community.html', '/about-data': 'about-data.html', '/about': 'about.html', '/north-pole': 'north-pole.html' };
 for (const [route, file] of Object.entries(STATIC_ROUTES)) {
   app.get(route, (req, res) => {
     analytics.pageview(req);
@@ -713,7 +713,7 @@ app.post('/api/wanted/read', (req, res) => {
   const u = auth.currentUser(req); if (!u) return res.status(401).json({ error: 'Log in first.' });
   res.json({ marked: wanted.notes.markRead(u.id) });
 });
-const noticePage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google-site-verification" content="hcp77-6nzsEimeJdGmYxfUDkkmQYQR1z82tf_kDeDUI" /><title>${title} · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body><section class="page-pad"><div class="container" style="max-width:560px"><div class="panel"><h1 style="margin-top:0">${title}</h1>${body}<p><a class="btn btn-green" href="/">Back to YupFree</a></p></div></div></section><script src="/js/app.js"></script></body></html>`;
+const noticePage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="google-site-verification" content="hcp77-6nzsEimeJdGmYxfUDkkmQYQR1z82tf_kDeDUI" /><title>${title} · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"><script src="/js/xmas.js"></script></head><body><section class="page-pad"><div class="container" style="max-width:560px"><div class="panel"><h1 style="margin-top:0">${title}</h1>${body}<p><a class="btn btn-green" href="/">Back to YupFree</a></p></div></div></section><script src="/js/app.js"></script></body></html>`;
 app.get('/api/wanted/email-off', (req, res) => {
   const id = tokens.verify(req.query.t, 'wantedoff');
   const list = id && load('wanted.json', []); const a = list && list.find((x) => x.id === id);

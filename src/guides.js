@@ -20,7 +20,7 @@ module.exports = function guides({ head, esc, crumbsLd, faqLd, BASE, gobig, gate
   function shell({ title, desc, urlPath, crumb, h1, lead, sections, faqs }) {
     const jsonld = [{ '@context': 'https://schema.org', '@type': 'WebPage', name: title, url: BASE + urlPath, description: desc, inLanguage: 'en-US', isPartOf: { '@type': 'WebSite', name: 'YupFree', url: BASE } },
       crumbsLd([['YupFree', '/'], [crumb, urlPath]]), faqLd(faqs)];
-    return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, jsonld })}<link rel="stylesheet" href="/css/styles.css"></head><body>
+    return `<!doctype html><html lang="en"><head>${head({ title, desc, urlPath, jsonld })}<link rel="stylesheet" href="/css/styles.css"><script src="/js/xmas.js"></script></head><body>
 <main>
 <section class="city-hero"><div class="container">
  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YupFree</a> › ${esc(crumb)}</nav>
