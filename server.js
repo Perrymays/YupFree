@@ -74,7 +74,12 @@ const UPLOAD_DIR = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'
 app.use('/uploads', express.static(UPLOAD_DIR));
 // ---- SEO: robots, sitemap, city landing pages, short campaign links (all cookie-free) ----
 const PAGE_CACHE = 'public, max-age=300';
-const sendHtml = (res, html, cache = PAGE_CACHE) => res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache }).send(html);
+const palettePreviewTag = () => `${process.env.PALETTE_PREVIEW === 'on' ? '<script>window.YF_PALETTE_PREVIEW=true</script>' : ''}<script src="/js/palette.js"></script>`;
+const sendHtml = (res, html, cache = PAGE_CACHE) => {
+  if (!html.includes('/js/palette.js')) html = html.replace('<link rel="stylesheet" href="/css/styles.css">', `${palettePreviewTag()}<link rel="stylesheet" href="/css/styles.css">`);
+  else if (process.env.PALETTE_PREVIEW === 'on' && !html.includes('YF_PALETTE_PREVIEW')) html = html.replace('<script src="/js/palette.js"></script>', '<script>window.YF_PALETTE_PREVIEW=true</script><script src="/js/palette.js"></script>');
+  res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache }).send(html);
+};
 app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.robotsTxt()));
 app.get('/BingSiteAuth.xml', (req, res) => { res.setHeader('Content-Type', 'application/xml'); res.end('<?xml version="1.0"?>\n<users>\n\t<user>850C06BFD11D06534CE247D30E64C30C</user>\n</users>'); });
 app.get('/sitemap.xml', (req, res) => res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemapXml()));
@@ -733,7 +738,7 @@ app.post('/api/reviews/:id/report', (req, res) => {
   const u = auth.currentUser(req); if (!u) return res.status(401).json({ error: 'Log in to report a review.' });
   try { res.json(exchanges.reportReview({ id: req.params.id, user: u, reason: req.body?.reason })); } catch (e) { sendErr(res, e); }
 });
-app.get('/u/:id', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); res.sendFile(path.join(__dirname, 'public', 'profile.html')); });
+app.get('/u/:id', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); sendHtml(res, fs.readFileSync(path.join(__dirname, 'public', 'profile.html'), 'utf8'), 'public, max-age=60'); });
 
 
 // ---- Wanted-item alerts ("Alert me when it's free"): Premium; YupFree community + Trash Nothing official API ----
