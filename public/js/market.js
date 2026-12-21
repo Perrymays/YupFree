@@ -111,6 +111,7 @@ async function run(p, { useCache = false } = {}) {
     $id('dlSide').innerHTML = dlList(d);
     bindCards(Y, own); bindCards(R, other);
     $id('sourceList').innerHTML = d.sources.map((s) => `<div style="margin:6px 0">${s.ok ? '✅' : s.disabled ? '⏸️' : '⚠️'} ${esc(s.name)}${s.disabled ? ' <i>(needs API key)</i>' : ''}</div>`).join('');
+    if (window.refreshLookingSide) window.refreshLookingSide();
   } catch (e) { Y.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`; R.innerHTML = ''; }
 }
 $id('wantedBtn').onclick = () => openWanted(wantedPrefill());

@@ -11,7 +11,9 @@ const id=decodeURIComponent(location.pathname.split('/').pop());
   const p=await api('/api/users/'+encodeURIComponent(id)+'/profile');
   document.title=p.name+' · Giver profile · YupFree';
   const since=new Date(p.memberSince).toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  box.innerHTML=`<div class="panel profile-head"><div class="avatar" aria-hidden="true">${esc(p.name[0]||'?')}</div><div><h1 style="margin:0">${esc(p.name)}</h1><div class="hint">YupFree member since ${esc(since)}</div></div></div>
+  const badge=p.founder?` <span class="founder-badge">Founder</span>`:'';
+  const cities=(p.founderCities||[]).map(c=>esc(c.name)+', '+esc(c.st)).join(' · ');
+  box.innerHTML=`<div class="panel profile-head"><div class="avatar" aria-hidden="true">${esc(p.name[0]||'?')}</div><div><h1 style="margin:0">${esc(p.name)}${badge}</h1><div class="hint">YupFree member since ${esc(since)}${cities?` · Founder in ${cities}`:''}</div></div></div>
   <div class="panel stat-row"><div class="stat"><div class="big">${p.completed?`<span class="stars">★</span> ${p.average}`:'–'}</div><div class="hint">${p.completed?'average rating':'no ratings yet'}</div></div>
    <div class="stat"><div class="big">${p.completed}</div><div class="hint">completed giveaway${p.completed===1?'':'s'}</div></div>
    <div class="stat"><div class="big">${p.activeListings}</div><div class="hint">item${p.activeListings===1?'':'s'} available now</div></div></div>

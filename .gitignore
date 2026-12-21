@@ -5,5 +5,8 @@ data/sources
 data/uploads
 data/users.json
 data/alert-log.json
+data/founders.json
+data/looking.json
+data/looking-reports.json
 public/img/og
 public/social
