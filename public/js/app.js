@@ -110,11 +110,12 @@ async function mountChrome() {
   document.body.insertAdjacentHTML('beforeend', footer());
   wireHeader();
   try {
-    const { user, premium, pendingPickups, wantedUnread } = await api('/api/me');
-    window.ME = { user, premium, pendingPickups };
+    const { user, premium, pendingPickups, wantedUnread, founderAsk, founderCities } = await api('/api/me');
+    window.ME = { user, premium, pendingPickups, founderAsk, founderCities };
     if (user) { accountMenu(user, premium); const nl = document.querySelector('.nav-signup'); if (nl) nl.remove(); }
     setBadge('badgeAlerts', wantedUnread); setBadge('badgeMsgs', pendingPickups);
     window.ME.wantedUnread = wantedUnread;
+    if (founderAsk) founderAskBanner(founderAsk);
     document.dispatchEvent(new CustomEvent('me', { detail: window.ME }));
   } catch {}
   const fl = document.getElementById('footerList'); if (fl) emailListForm(fl, 'footer');
@@ -200,8 +201,9 @@ const stars = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n
 function giverLine(p, compact) {
   if (!p) return '';
   const r = p.completed ? `<span class="stars" title="${p.average} out of 5">${stars(p.average)}</span> <b>${p.average}</b> · ${p.completed} completed giveaway${p.completed === 1 ? '' : 's'}` : 'New giver · no reviews yet';
-  return compact ? `<div class="giver compact">${p.completed ? `<span class="stars">★</span> ${p.average} · ${p.completed} giveaway${p.completed === 1 ? '' : 's'}` : 'New giver'}</div>`
-    : `<div class="giver">🎁 Given by <a href="/u/${esc(p.id)}">${esc(p.name)}</a> · ${r}</div>`;
+  const badge = p.founder ? ' <span class="founder-badge">Founder</span>' : '';
+  return compact ? `<div class="giver compact">${p.completed ? `<span class="stars">★</span> ${p.average} · ${p.completed} giveaway${p.completed === 1 ? '' : 's'}` : 'New giver'}${badge}</div>`
+    : `<div class="giver">🎁 Given by <a href="/u/${esc(p.id)}">${esc(p.name)}</a>${badge} · ${r}</div>`;
 }
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 function ownerRequests(st, id) {
@@ -235,6 +237,13 @@ async function loadListingActions(l) {
     box.querySelector('#wantBtn').onclick = async () => { try { await api(`/api/listings/${encodeURIComponent(l.id)}/request`, { method: 'POST', body: { message: box.querySelector('#wantMsg').value } }); loadListingActions(l); } catch (e) { if (e.data && e.data.needsPhoto) box.innerHTML = needsPhotoPrompt(location.pathname + location.search); else box.querySelector('#wantErr').textContent = e.message; } };
   } catch (e) { box.textContent = ''; }
 }
+function passItOnHtml() {
+  return `<div class="banner ok pass-it-on"><p><b>Thank you! Your pickup is confirmed.</b></p><p>Pass something on: if you have an item you no longer need, list it free for a neighbor.</p><p><a class="btn btn-primary" href="/post">Post a free item</a></p></div>`;
+}
+function founderAskBanner(ask) {
+  if (!ask || document.getElementById('founderAskBanner')) return;
+  document.querySelector('.site-header')?.insertAdjacentHTML('afterend', `<div class="banner info founder-ask-banner" id="founderAskBanner"><b>${esc(ask.question)}</b> We would show your display name only. <a href="/free-stuff/${esc(ask.slug)}/founders">Answer for ${esc(ask.name)}</a></div>`);
+}
 // Recipient prompt: confirm pickup + 1-5 stars + optional short review.
 async function renderPickups(el) {
   const { pickups } = await api('/api/pickups/pending');
@@ -255,7 +264,7 @@ async function renderPickups(el) {
     ta.oninput = () => { box.querySelector('.cnt').textContent = ta.value.length; };
     box.querySelector('.go').onclick = async () => {
       err.style.display = 'none'; if (!v) { err.textContent = 'Tap a star rating first.'; err.style.display = ''; return; }
-      try { await api(`/api/pickups/${encodeURIComponent(box.dataset.id)}/confirm`, { method: 'POST', body: { rating: v, review: ta.value } }); box.innerHTML = '<div class="banner ok">Thank you! Your pickup is confirmed and your rating was saved.</div>'; document.querySelector('.pickup-banner')?.remove(); }
+      try { await api(`/api/pickups/${encodeURIComponent(box.dataset.id)}/confirm`, { method: 'POST', body: { rating: v, review: ta.value } }); box.innerHTML = passItOnHtml(); document.querySelector('.pickup-banner')?.remove(); }
       catch (e) { err.textContent = e.message; err.style.display = ''; }
     };
     box.querySelector('.no').onclick = async () => { if (!confirm('Tell the giver you did not pick this up?')) return; await api(`/api/pickups/${encodeURIComponent(box.dataset.id)}/decline`, { method: 'POST' }); box.remove(); document.querySelector('.pickup-banner')?.remove(); };

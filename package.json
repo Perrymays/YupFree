@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/links.js && node test/geo.js && node test/metros.js && node test/trashnothing.js && node test/rewards.js && node test/copy.js && node test/pickups.js && node test/wanted.js && node test/alerts.js && node test/hardening.js && node test/stripe-mode.js && node test/listings.js && node test/seo.js && node test/gobig.js && node test/fixes.js && node test/freeonly.js && node test/listsend.js && node test/titles.js && node test/photos.js && node test/intro.js && node test/smoke.js",
+    "test": "node test/links.js && node test/geo.js && node test/metros.js && node test/trashnothing.js && node test/rewards.js && node test/copy.js && node test/pickups.js && node test/wanted.js && node test/alerts.js && node test/hardening.js && node test/stripe-mode.js && node test/listings.js && node test/seo.js && node test/gobig.js && node test/fixes.js && node test/freeonly.js && node test/listsend.js && node test/titles.js && node test/photos.js && node test/intro.js && node test/founders.js && node test/smoke.js",
     "screenshots": "node scripts/screenshots.js"
   },
   "engines": {
