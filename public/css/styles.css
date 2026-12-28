@@ -1,4 +1,4 @@
-:root{--green:#0f766e;--green-d:#0b4f4a;--green-l:#ccfbf1;--coral:#f97352;--coral-d:#e2583a;--ink:#16211f;--muted:#5b6b68;--bg:#fbfaf6;--card:#fff;--line:#e7e3d9;--sun:#fde68a;--r:18px;--shadow:0 10px 30px -12px rgba(16,40,36,.25);--header-bg:rgba(251,250,246,.92);--hero-bg:#0b2a27;--hero-overlay:linear-gradient(90deg,rgba(6,26,24,.82) 0%,rgba(6,26,24,.55) 45%,rgba(6,26,24,.05) 100%);--cta-2:#115e59;--cta-3:#134e4a;--footer-bg:#0f1d1b;--footer-ink:#c9d6d3;--footer-link:#e7f2ef;--footer-line:#24423d;--footer-muted:#8fa6a1;--footer-hint:#b8c4c0;--search-hero-from:#e9f7f4;--wash:#eef6f4;--wash-2:#f3fbf9;--soft:#f7fcfa;--chip-hover:#99f6e4;--city-from:#0b2a27;--city-to:#0f766e;--desc:#334;--dl-from:#f3fbf9;--dl-to:#fff8e1;--free-from:#e8f8f1;--free-to:#fff8e1;--free-border:#b5e8d1;--photo-soft:#f0fdf9;--dym-line:#bfe9e1;--dl-hover:#fafdfc}
+:root{--green:#7c3aed;--green-d:#5b21b6;--green-l:#ede9fe;--coral:#db2777;--coral-d:#be185d;--ink:#1e1033;--muted:#5b4578;--bg:#f8f0ff;--card:#fff;--line:#ddd0f5;--sun:#facc15;--r:18px;--shadow:0 10px 30px -12px rgba(91,33,182,.28);--header-bg:rgba(248,240,255,.92);--hero-bg:#5b21b6;--hero-overlay:linear-gradient(90deg,rgba(46,16,101,.84) 0%,rgba(91,33,182,.55) 45%,rgba(124,58,237,.08) 100%);--cta-2:#6d28d9;--cta-3:#5b21b6;--footer-bg:#2e1065;--footer-ink:#ede4ff;--footer-link:#f6eeff;--footer-line:#4c1d95;--footer-muted:#c4b5fd;--footer-hint:#c4b5fd;--search-hero-from:#efe4ff;--wash:#ede9fe;--wash-2:#f6eeff;--soft:#faf5ff;--chip-hover:#ddd6fe;--city-from:#4c1d95;--city-to:#6d28d9;--desc:#3b2a55;--dl-from:#f6eeff;--dl-to:#fef9c3;--free-from:#ede9fe;--free-to:#fef9c3;--free-border:#c4b5fd;--photo-soft:#f5f3ff;--dym-line:#c4b5fd;--dl-hover:#faf5ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:var(--green)}img{max-width:100%;display:block}
@@ -388,6 +388,15 @@ textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-ra
 .founder-ask-banner{margin:0;border-radius:0;text-align:center}
 @media (max-width:899px){.mk-actions .looking-side{grid-column:1/-1}}
 @media (max-width:720px){.featured-card{align-items:flex-start}.founders-cta .btn{width:100%}}
+.promo-points{background:linear-gradient(120deg,var(--green) 0%,var(--cta-2) 60%,var(--coral) 100%);color:#fff;border-radius:18px;padding:18px 20px;margin:18px 0;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.promo-points p{margin:0;font-weight:600}
+.promo-points a{color:#fff;font-weight:800}
+.draft-note{background:#fff8e1;border:1.5px dashed #e0b000;color:#6b4e00;border-radius:12px;padding:12px 14px;font-weight:600;margin:0 0 18px}
+#pointsPanel{scroll-margin-top:84px}
+.points-total{font-size:34px;font-weight:800;letter-spacing:-.6px;margin:0}
+.points-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.admin-grid{display:grid;gap:16px}
+@media (max-width:720px){.promo-points{align-items:flex-start}}
 
 /* Preview palettes: applied only when html[data-palette] is set by /js/palette.js */
 html[data-palette="1"]{--green:#c2410c;--green-d:#9a3412;--green-l:#ffedd5;--coral:#e11d48;--coral-d:#be123c;--ink:#2a120c;--muted:#6b3f32;--bg:#fff4ea;--card:#fff;--line:#f3c7a8;--sun:#facc15;--shadow:0 10px 30px -12px rgba(124,45,18,.28);--header-bg:rgba(255,244,234,.92);--hero-bg:#7c2d12;--hero-overlay:linear-gradient(90deg,rgba(80,24,10,.84) 0%,rgba(124,45,18,.55) 45%,rgba(124,45,18,.08) 100%);--cta-2:#9a3412;--cta-3:#7c2d12;--footer-bg:#3b0a1a;--footer-ink:#ffe4d6;--footer-link:#fff1e6;--footer-line:#6b2438;--footer-muted:#f0b8a8;--footer-hint:#f0b8a8;--search-hero-from:#ffe0c2;--wash:#ffe8d6;--wash-2:#fff1e6;--soft:#fff7f0;--chip-hover:#fed7aa;--city-from:#7c2d12;--city-to:#9a3412;--desc:#3f2a24;--dl-from:#fff1e6;--dl-to:#fef3c7;--free-from:#ffedd5;--free-to:#fef3c7;--free-border:#fdba74;--photo-soft:#fff7ed;--dym-line:#fdba74;--dl-hover:#fff7ed}

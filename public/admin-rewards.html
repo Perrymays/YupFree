@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Points admin · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>
+<section class="page-pad"><div class="container" style="max-width:980px">
+ <p class="draft-note">Draft preview admin tools. These actions write to the append-only points ledger.</p>
+ <h1 class="section-title">Listing points admin</h1>
+ <div class="admin-grid">
+  <div class="panel"><h3>Leaderboard</h3><div id="board">Loading…</div></div>
+  <div class="panel"><h3>Void points</h3>
+   <form class="form" id="voidForm">
+    <div class="field"><label for="voidUser">Account id</label><input id="voidUser" required></div>
+    <div class="field"><label for="voidListing">Listing id (optional, blank voids all open points)</label><input id="voidListing"></div>
+    <div class="field"><label for="voidReason">Reason</label><input id="voidReason" required maxlength="200"></div>
+    <button class="btn btn-primary" type="submit">Void points</button>
+   </form><p class="hint" id="voidMsg"></p>
+  </div>
+  <div class="panel"><h3>Add a mail-in entrant</h3>
+   <form class="form" id="mailForm">
+    <div class="field"><label for="mName">Full name</label><input id="mName" required></div>
+    <div class="field"><label for="mEmail">Email</label><input id="mEmail" type="email" required></div>
+    <div class="field"><label for="mAddr">Mailing address</label><input id="mAddr"></div>
+    <div class="field"><label for="mPhone">Phone</label><input id="mPhone"></div>
+    <div class="field"><label for="mDob">Date of birth</label><input id="mDob"></div>
+    <button class="btn btn-green" type="submit">Add mail-in entry</button>
+   </form><p class="hint" id="mailMsg"></p>
+  </div>
+  <div class="panel"><h3>Drawing</h3>
+   <p><a class="btn btn-ghost" href="/api/admin/points/entrants.csv">Export eligible entrants CSV</a></p>
+   <p class="hint" id="drawInfo"></p>
+   <button class="btn btn-primary" type="button" id="runDraw">Run random drawing</button>
+   <p class="hint" id="drawMsg"></p>
+  </div>
+  <div class="panel"><h3>Ledger</h3><div id="ledger">Loading…</div></div>
+ </div>
+</div></section>
+<script src="/js/app.js"></script>
+<script>
+async function loadAdmin(){
+ try{
+  const [board, ledger, draw] = await Promise.all([api('/api/admin/points/leaderboard'), api('/api/admin/points/ledger'), api('/api/admin/points/draw')]);
+  document.getElementById('board').innerHTML = board.rows.length ? `<table class="table"><tr><th>Email</th><th>Confirmed</th><th>Pending</th><th>Account</th></tr>${board.rows.map(r=>`<tr><td>${esc(r.email)}</td><td>${r.confirmed}</td><td>${r.pending}</td><td>${esc(r.userId)}</td></tr>`).join('')}</table>` : '<p class="hint">No points yet.</p>';
+  document.getElementById('ledger').innerHTML = ledger.entries.length ? `<table class="table"><tr><th>When</th><th>Type</th><th>Email</th><th>Listing</th><th>Points</th></tr>${ledger.entries.slice(0,200).map(e=>`<tr><td>${esc(e.at)}</td><td>${esc(e.type)}</td><td>${esc(e.email||'')}</td><td>${esc(e.listingId||'')}</td><td>${e.points??''}</td></tr>`).join('')}</table>` : '<p class="hint">Ledger is empty.</p>';
+  document.getElementById('drawInfo').textContent = draw.result ? `Recorded winner: ${draw.result.email} (${draw.result.entrants} entries)` : `${draw.entrants} eligible entries. Drawing date: December 1, 2027.`;
+ }catch(e){ document.getElementById('board').textContent = e.message; }
+}
+document.getElementById('voidForm').onsubmit = async (ev) => {
+ ev.preventDefault();
+ try { const r = await api('/api/admin/points/void',{method:'POST',body:{userId:voidUser.value,listingId:voidListing.value||undefined,reason:voidReason.value}}); voidMsg.textContent = `Voided ${r.voided} listing point row(s).`; loadAdmin(); }
+ catch(e){ voidMsg.textContent = e.message; }
+};
+document.getElementById('mailForm').onsubmit = async (ev) => {
+ ev.preventDefault();
+ try { await api('/api/admin/points/mailin',{method:'POST',body:{name:mName.value,email:mEmail.value,address:mAddr.value,phone:mPhone.value,dob:mDob.value}}); mailMsg.textContent = 'Mail-in entry saved.'; loadAdmin(); }
+ catch(e){ mailMsg.textContent = e.message; }
+};
+document.getElementById('runDraw').onclick = async () => {
+ if (!confirm('Run the random drawing now? This records one winner from the current eligible list.')) return;
+ try { const r = await api('/api/admin/points/draw',{method:'POST',body:{}}); drawMsg.textContent = `Winner: ${r.winner.email} from ${r.entrants} entries.`; loadAdmin(); }
+ catch(e){ drawMsg.textContent = e.message; }
+};
+document.addEventListener('me', loadAdmin);
+</script></body></html>

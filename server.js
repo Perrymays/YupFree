@@ -33,6 +33,9 @@ const { safeExchangeLink } = require('./src/safe-link');
 const listings = require('./src/listings');
 const founders = require('./src/founders');
 const looking = require('./src/looking');
+const points = require('./src/points');
+const pointsRules = require('./src/points-rules');
+const { CONFIG: POINTS, isAdmin } = require('./src/points-config');
 const FEATURED_DAYS = 3;
 
 const app = express();
@@ -74,10 +77,7 @@ const UPLOAD_DIR = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'
 app.use('/uploads', express.static(UPLOAD_DIR));
 // ---- SEO: robots, sitemap, city landing pages, short campaign links (all cookie-free) ----
 const PAGE_CACHE = 'public, max-age=300';
-const palettePreviewTag = () => `${process.env.PALETTE_PREVIEW === 'on' ? '<script>window.YF_PALETTE_PREVIEW=true</script>' : ''}<script src="/js/palette.js"></script>`;
 const sendHtml = (res, html, cache = PAGE_CACHE) => {
-  if (!html.includes('/js/palette.js')) html = html.replace('<link rel="stylesheet" href="/css/styles.css">', `${palettePreviewTag()}<link rel="stylesheet" href="/css/styles.css">`);
-  else if (process.env.PALETTE_PREVIEW === 'on' && !html.includes('YF_PALETTE_PREVIEW')) html = html.replace('<script src="/js/palette.js"></script>', '<script>window.YF_PALETTE_PREVIEW=true</script><script src="/js/palette.js"></script>');
   res.set({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache }).send(html);
 };
 app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.robotsTxt()));
@@ -235,7 +235,7 @@ app.get('/api/city-featured', (req, res) => {
   const radius = c.radius || gobig.radiusOf(slug) || 15;
   const cutoff = Date.now() - FEATURED_DAYS * 864e5;
   const newest = sources.community().all()
-    .filter((l) => l && !l.removed && !l.pickedUpAt && l.status !== 'unavailable' && l.source === 'community' && new Date(l.postedAt).getTime() >= cutoff)
+    .filter((l) => l && !l.removed && !l.pickedUpAt && l.status !== 'unavailable' && !l.sample && l.source === 'community' && new Date(l.postedAt).getTime() >= cutoff)
     .map((l) => ({ l, d: pt && Number.isFinite(l.lat) ? require('./src/geo').milesBetween(pt, l) : 999 }))
     .filter((x) => x.d <= radius)
     .sort((a, b) => new Date(b.l.postedAt) - new Date(a.l.postedAt))[0];
@@ -288,7 +288,7 @@ app.post('/api/looking/:id/report', (req, res) => {
   try { res.json(looking.report({ id: req.params.id, user: u, reason: req.body?.reason })); } catch (e) { sendErr(res, e); }
 });
 app.get('/api/sources', (req, res) => res.json(sources.all().map((a) => ({ id: a.id, name: a.name, kind: a.kind, enabled: a.enabled(), legalBasis: a.legalBasis }))));
-app.get('/api/config', (req, res) => res.json({ priceCents: PRICE_CENTS, unlimitedSearch: true, stripe: billing.enabled(), termsVersion: auth.TERMS_VERSION, trashNothing: Boolean(process.env.TRASHNOTHING_API_KEY), rewards: rewards.enabled(), emailAlerts: email.enabled(), wantedMax: wanted.MAX_ALERTS, llmSpell: Boolean(process.env.LLM_SPELL_URL && process.env.LLM_API_KEY) }));
+app.get('/api/config', (req, res) => res.json({ priceCents: PRICE_CENTS, unlimitedSearch: true, stripe: billing.enabled(), termsVersion: auth.TERMS_VERSION, trashNothing: Boolean(process.env.TRASHNOTHING_API_KEY), rewards: rewards.enabled(), points: points.publicConfig(), emailAlerts: email.enabled(), wantedMax: wanted.MAX_ALERTS, llmSpell: Boolean(process.env.LLM_SPELL_URL && process.env.LLM_API_KEY) }));
 
 // Simple in-memory rate limiter: key -> recent timestamps.
 const rlHits = new Map();
@@ -488,6 +488,7 @@ app.post('/api/listings', (req, res) => {
     auth.updateUser(u.id, { lastZip: v.loc.code, lastPlace: v.loc.label });
     const founder = founders.recordListing(listing);
     try { wanted.scan({ only: listing, listings: [listing], users: auth.users(), isPremium: auth.isPremium, onMatch: deliverMatch }); } catch { /* the periodic scan will catch it */ }
+    try { reconcilePoints(u); } catch { /* hourly job retries */ }
     res.json({
       listing: publicListing(listing),
       founderAsk: founder.ask && founder.city ? { slug: founder.city.slug, name: founder.city.name, st: founder.city.st, question: founders.ASK } : null,
@@ -520,6 +521,7 @@ app.patch('/api/listings/:id', (req, res) => {
     };
     const changed = listings.materialChange(l, { ...l, ...patch });
     const updated = sources.community().update(l.id, patch);
+    try { reconcilePoints(u); } catch { /* hourly job retries */ }
     listings.unlinkRemoved(l, updated, UPLOAD_DIR);
     if (changed && updated && !updated.removed && !updated.pickedUpAt && updated.status !== 'unavailable') {
       try { wanted.scan({ only: updated, listings: [updated], users: auth.users(), isPremium: auth.isPremium, onMatch: deliverMatch }); } catch { /* periodic scan */ }
@@ -540,6 +542,8 @@ app.post('/api/listings/:id/report', (req, res) => {
   if (log.some((r) => r.id === req.params.id && r.userId === u.id)) return res.status(409).json({ error: 'You already reported this listing. Thanks, our team will review it.' });
   log.push({ id: req.params.id, userId: u.id, reason, at: new Date().toISOString() });
   save('reports.json', log);
+  const owner = userById(l.userId);
+  if (owner) { try { reconcilePoints(owner); } catch { /* hourly job retries */ } }
   res.json({ ok: true });
 });
 
@@ -564,6 +568,7 @@ app.get('/api/my-listings', (req, res) => {
 app.delete('/api/listings/:id', (req, res) => {
   const u = auth.currentUser(req); if (!u) return res.status(401).json({ error: 'Log in first.' });
   if (!sources.community().remove(req.params.id, u.id)) return res.status(404).json({ error: 'Listing not found.' });
+  try { reconcilePoints(u); } catch { /* hourly job retries */ }
   res.json({ ok: true });
 });
 
@@ -721,6 +726,8 @@ app.post('/api/pickups/:id/confirm', async (req, res) => {
     const x = exchanges.confirm({ id: req.params.id, user: u, rating: req.body?.rating, review: req.body?.review, ctx: ctxOf(req), poster: x0 && userById(x0.posterId) });
     touchSeen(u, req);
     if (rewards.enabled()) { try { await runRewardsFor(x.posterId); } catch { /* hourly job retries */ } }
+    const poster = userById(x.posterId);
+    if (poster) { try { reconcilePoints(poster); } catch { /* hourly job retries */ } }
     res.json({ ok: true, passItOn: true });
   } catch (e) { sendErr(res, e); }
 });
@@ -888,6 +895,136 @@ app.post('/api/track', (req, res) => {
   if (b.event === 'share_click' && TRACK_OK.has(String(b.channel))) analytics.event(req, `share_click:${b.channel}`);
   res.status(204).end();
 });
+// ---- Listing points rewards (preview). Ledger lives in DATA_DIR/points.json. ----
+function pointsContext() {
+  return { listings: sources.community().all(), reports: load('reports.json', []), exchanges: exchanges.all() };
+}
+function reconcilePoints(user) {
+  if (!POINTS.enabled() || !user) return null;
+  return points.reconcileUser({ user, ...pointsContext() });
+}
+function requireAdmin(req, res) {
+  const u = auth.currentUser(req);
+  if (!u) { res.status(401).json({ error: 'Log in first.' }); return null; }
+  if (!isAdmin(u)) { res.status(403).json({ error: 'Admin only.' }); return null; }
+  return u;
+}
+const rewardsPage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>${body}<script src="/js/app.js"></script></body></html>`;
+app.get('/rewards', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); sendHtml(res, rewardsPage('Listing points rewards', pointsRules.overviewHtml()), 'no-store'); });
+app.get('/rewards/rules', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); sendHtml(res, rewardsPage('Official Rules (draft)', pointsRules.rulesHtml()), 'no-store'); });
+app.get('/admin/rewards', (req, res) => {
+  const u = auth.currentUser(req);
+  if (!u || !isAdmin(u)) { res.status(u ? 403 : 401).set('X-Robots-Tag', 'noindex, follow'); return sendHtml(res, rewardsPage('Admin', '<section class="page-pad"><div class="container"><div class="panel"><h1>Admin only</h1><p>Log in with an admin account to manage listing points.</p><p><a class="btn btn-green" href="/login">Log in</a></p></div></div></section>'), 'no-store'); }
+  analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow');
+  sendHtml(res, fs.readFileSync(path.join(__dirname, 'public', 'admin-rewards.html'), 'utf8'), 'no-store');
+});
+app.get('/api/points', (req, res) => {
+  if (!POINTS.enabled()) return res.json({ enabled: false });
+  const u = auth.currentUser(req);
+  if (!u) return res.json(points.summary({ user: null }));
+  try { res.json(reconcilePoints(u)); } catch (e) { res.status(500).json({ error: 'Could not load points right now.' }); }
+});
+app.post('/api/points/claim-50', (req, res) => {
+  const u = auth.currentUser(req); if (!u) return res.status(401).json({ error: 'Log in first.' });
+  try {
+    const result = points.claimReward50({ user: u, auth, ...pointsContext() });
+    res.json({ ...result, points: reconcilePoints(auth.users().find((x) => x.id === u.id)) });
+  } catch (e) { sendErr(res, e); }
+});
+app.get('/api/admin/points/leaderboard', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  points.reconcileAll({ users: auth.users(), ...pointsContext() });
+  res.json({ rows: points.leaderboard(auth.users()) });
+});
+app.get('/api/admin/points/ledger', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  res.json({ entries: points.ledger({ limit: Number(req.query.limit) || 500 }) });
+});
+app.post('/api/admin/points/void', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  try { res.json(points.voidPoints({ admin, userId: req.body?.userId, listingId: req.body?.listingId, reason: req.body?.reason, ...pointsContext() })); }
+  catch (e) { sendErr(res, e); }
+});
+app.post('/api/admin/points/mailin', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  try { res.json(points.addMailIn({ admin, ...(req.body || {}) })); } catch (e) { sendErr(res, e); }
+});
+app.get('/api/admin/points/entrants.csv', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  points.reconcileAll({ users: auth.users(), ...pointsContext() });
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="yupfree-drawing-entrants.csv"', 'Cache-Control': 'no-store' });
+  res.send(points.exportCsv());
+});
+app.post('/api/admin/points/draw', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  try {
+    points.reconcileAll({ users: auth.users(), ...pointsContext() });
+    res.json(points.runDrawing({ admin }));
+  } catch (e) { sendErr(res, e); }
+});
+app.get('/api/admin/points/draw', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  res.json({ result: points.drawingResult(), entrants: points.eligibleEntrants().length });
+});
+app.post('/api/admin/listings/:id/remove', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  const l = sources.community().all().find((x) => x.id === req.params.id);
+  if (!l) return res.status(404).json({ error: 'Listing not found.' });
+  sources.community().adminRemove(l.id);
+  const owner = userById(l.userId);
+  if (owner) { try { reconcilePoints(owner); } catch { /* hourly job retries */ } }
+  res.json({ ok: true });
+});
+setInterval(() => {
+  if (!POINTS.enabled()) return;
+  try { points.reconcileAll({ users: auth.users(), ...pointsContext() }); } catch { /* try again next hour */ }
+}, 60 * 60 * 1000).unref();
+
+// Local preview sample accounts only. Never runs on yupfree.com, never uses DEMO_DATA.
+function seedPointsPreview() {
+  if (process.env.POINTS_PREVIEW_SAMPLE !== 'on') return;
+  if (/yupfree\.com/i.test(process.env.BASE_URL || '')) return;
+  if (process.env.NODE_ENV === 'production' && process.env.DATA_DIR === '/data') return;
+  if (!process.env.PROMO_START) process.env.PROMO_START = new Date(Date.now() - 40 * 86400e3).toISOString();
+  const marker = 'sample-preview-points';
+  if (auth.users().some((u) => u.previewSample === marker)) return;
+  const password = auth.hashPassword('sample-preview-only');
+  const mk = (email, name) => ({
+    id: crypto.randomUUID(), name, email, password, previewSample: marker,
+    createdAt: new Date().toISOString(), subscription: { status: 'free' }, alerts: [],
+    consent: { termsVersion: auth.TERMS_VERSION, privacyVersion: auth.TERMS_VERSION, agreedAt: new Date().toISOString(), ageConfirmed: true },
+  });
+  const zero = mk('sample-preview-zero@example.test', 'Sample Preview Zero');
+  const pending = mk('sample-preview-pending@example.test', 'Sample Preview Pending');
+  const hundred = mk('sample-preview-hundred@example.test', 'Sample Preview Hundred');
+  const admin = mk('sample-preview-admin@example.test', 'Sample Preview Admin');
+  const all = auth.users(); all.push(zero, pending, hundred, admin); auth.saveUsers(all);
+  const photo = '/uploads/sample-preview-points.png';
+  const uploadDir = UPLOAD_DIR;
+  try {
+    fs.mkdirSync(uploadDir, { recursive: true });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    fs.writeFileSync(path.join(uploadDir, 'sample-preview-points.png'), png);
+  } catch { /* preview still works without the tiny placeholder photo file */ }
+  const addN = (user, n, hoursAgo, daySpread = 0) => {
+    const rows = [];
+    for (let i = 1; i <= n; i++) {
+      const postedAt = new Date(Date.now() - hoursAgo * 3600e3 - (daySpread ? Math.floor((i - 1) / 10) * 86400e3 : 0) - i * 1000).toISOString();
+      rows.push(sources.community().add({
+        id: `c-sp-${user.id.slice(0, 6)}-${i}`, title: `Sample Preview item ${i}`, description: 'Clearly labeled sample listing for the local points preview.',
+        category: 'Other', condition: 'Good', pickup: 'Porch pickup', status: 'available',
+        image: photo, images: [photo], hasPhoto: true, neighborhood: 'Chicago, IL', zip: '60614',
+        lat: 41.92, lon: -87.65, postedAt,
+        source: 'community', sample: true, userId: user.id,
+      }));
+    }
+    return rows;
+  };
+  const pendingListings = addN(pending, 37, 2);
+  const hundredListings = addN(hundred, 100, 72, 1);
+  points.seedPreviewLedger({ zero, pendingUser: pending, hundredUser: hundred, pendingListings, hundredListings });
+}
+
 // Pretty routes
 
 if (require.main === module) {
@@ -908,6 +1045,8 @@ if (require.main === module) {
     }
     gobig.startRefresher(require('./src/sources/trashnothing')); // off unless GATE_TN_DAILY > 0
     try { founders.backfill(sources.community().all()); } catch (e) { console.warn('Founders backfill skipped:', e.message); }
+    try { points.ensurePromoStart(); } catch (e) { console.warn('Points promo start skipped:', e.message); }
+    try { seedPointsPreview(); } catch (e) { console.warn('Points preview sample skipped:', e.message); }
     app.listen(PORT, () => console.log(`YupFree running at ${BASE_URL}  (Stripe: ${stripeLabel}, Trash Nothing: ${process.env.TRASHNOTHING_API_KEY ? 'on' : 'off'})`));
   })();
 }

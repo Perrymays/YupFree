@@ -60,6 +60,18 @@ After deploy: add a webhook endpoint for `https://YOUR_DOMAIN/api/stripe/webhook
 ## Before launch
 See the launch checklist in the project report; storage is JSON files in `data/` and must move to a real database.
 
+## Listing points rewards (preview, not deployed)
+
+Preview only. Do not merge or deploy until the owner approves. Search stays unlimited and free with no sign-up. Listing stays free.
+
+- 1 point per eligible free-item listing posted on or after `PROMO_START` (defaults to first boot / deploy time). Older listings do not count. Promotion ends November 30, 2027 at 11:59 PM America/Chicago. Drawing on December 1, 2027.
+- Anti-abuse defaults live in `src/points-config.js`: photo required, point pending for 48 hours or until pickup is confirmed, max 10 points per day, revoke if deleted within 48 hours or removed for reports / by an admin, one account per email.
+- Points are stored in an append-only ledger at `DATA_DIR/points.json`.
+- 50 confirmed points: claim one free year of YupFree Premium, once per account. Claiming sets `premiumUntil` for 12 months with no auto-renew and no Stripe charge. If the account already has paid Premium, the free year is stacked after the current paid period.
+- 100 confirmed points: one automatic drawing entry per person. Mail-in entry is also available.
+- Pages: `/rewards`, `/rewards/rules` (draft), account **My points**, admin tools at `/admin/rewards` when the signed-in email is in `ADMIN_EMAILS`.
+- Official rules draft: `content/official-rules-draft.md`. The rules page shows **Draft - not yet in effect**.
+
 ## Free to list + listing rewards
 
 **Posting is always free**: unlimited listings, no subscription, search is unlimited as well. Covered by `test/smoke.js` and `test/copy.js`.

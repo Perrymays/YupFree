@@ -74,7 +74,7 @@ async function main() {
     const hub = await text('/free-stuff');
     ok(hub.t.includes('/free-stuff/sandy-springs-ga'), 'hub links the newly indexable city');
     ok(!fs.existsSync(path.join(DATA, 'tn-usage.json')) || JSON.parse(fs.readFileSync(path.join(DATA, 'tn-usage.json'), 'utf8')).count === 0, 'no Trash Nothing requests were made');
-  } finally { try { srv.kill(); } catch {} fs.rmSync(DATA, { recursive: true, force: true }); }
+  } finally { try { srv.kill(); } catch {} await new Promise((r) => setTimeout(r, 400)); try { fs.rmSync(DATA, { recursive: true, force: true }); } catch { /* temp dir cleanup race */ } }
 
   // ---- gate unit checks: Trash Nothing observations, 30-day window, category matching ----
   const gate = require('../src/gate'); gate._reset();

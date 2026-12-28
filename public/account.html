@@ -7,6 +7,7 @@
  <div class="panel" id="pickupsPanel"><h3>📦 Confirm pickup &amp; rate</h3><div id="pickups">Loading…</div><div id="passItOn"></div></div>
  <div class="panel" id="founderPanel" hidden><h3>Our proud founders</h3><div id="founderAskBox"></div></div>
  <div class="panel" id="rewardsPanel" style="display:none"><h3>🎁 Listing rewards</h3><div id="rewards"></div></div>
+ <div class="panel" id="pointsPanel"><h3>My points</h3><div id="pointsBox">Loading…</div></div>
  <div class="panel"><h3>My listings</h3><div id="myStats" class="hint" style="margin:0 0 6px"></div><p class="hint" style="margin:0 0 8px"><b>Free to list. Unlimited listings. No subscription needed.</b> <a href="/post">Post a free item</a></p><div id="myListings">Loading…</div></div>
  <div class="panel" id="wanted"><h3>🔔 Wanted-item alerts <span class="chip">Premium</span></h3><p class="hint" style="margin:0 0 10px">Tell us what you want (up to 10 keywords and a travel radius) and we’ll notify you when a match is posted on YupFree or on Trash Nothing (official API), near the location you save.</p><div id="wantedNotes"></div><div id="wantedList"></div><div class="alert-cta-inline"><button class="btn btn-primary btn-sm" id="newWanted" type="button">🔔 Alert me when it’s free</button><p class="alert-under">We’ll even alert you when the free item you want becomes available.</p></div></div>
  <div class="panel" id="emailListPanel"><h3>✉️ Email updates (optional)</h3><p class="hint" id="elStatus" style="margin:0 0 8px"></p><div id="elForm"></div></div>
@@ -14,6 +15,7 @@
  <div class="panel"><h3>Account</h3><p class="hint" id="consent"></p><button class="btn btn-ghost btn-sm" id="logout">Log out</button></div>
 </div></section>
 <script src="/js/app.js"></script>
+<script src="/js/points.js"></script>
 <script>
 const qs=new URLSearchParams(location.search);
 if(qs.get('welcome'))flash.innerHTML='<div class="banner ok">Account created. Happy hunting!</div>';
