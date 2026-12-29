@@ -37,6 +37,8 @@ const isBot = (req) => !req.headers['user-agent'] || BOT.test(req.headers['user-
 function normPath(p) {
   p = String(p || '/').split('?')[0].replace(/\/+$/, '') || '/';
   if (/^\/u\/[^/]+$/.test(p)) return '/u/:id';
+  if (/^\/free-stuff\/[^/]+\/founders$/.test(p)) return '/free-stuff/:slug/founders';
+  if (/^\/free-stuff\/[^/]+\/looking$/.test(p)) return '/free-stuff/:slug/looking';
   return p.slice(0, 80).toLowerCase();
 }
 const REF_NAMES = [

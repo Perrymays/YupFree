@@ -155,4 +155,16 @@ function milesBetween(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-module.exports = { resolveLocation, milesBetween, suggest, cityZips, placesNear, stateName };
+/** Nearest ZIP to a browser geolocation point. Offline, no external calls. */
+function nearestZip(lat, lon) {
+  const la = Number(lat), lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo) || la < 17 || la > 72 || lo < -180 || lo > -65) return null;
+  let best = null, bd = Infinity;
+  for (const [z, [zlat, zlon, city, st]] of Object.entries(zips)) {
+    const d = (zlat - la) ** 2 + (zlon - lo) ** 2;
+    if (d < bd) { bd = d; best = { zip: z, city, st, lat: zlat, lon: zlon, label: `${city}, ${st}` }; }
+  }
+  return best;
+}
+
+module.exports = { resolveLocation, milesBetween, suggest, cityZips, placesNear, stateName, nearestZip };

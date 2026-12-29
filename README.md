@@ -42,6 +42,7 @@ or a written partnership allow it.
 - Checkout: when a Stripe test key is set, real Stripe Checkout (subscription mode) for $2.99/month (Price lookup_key `freeroundup_premium_monthly`, created on first start). Success is confirmed by retrieving the Checkout Session on the return URL (webhooks cannot reach localhost). Without a key, checkout is simulated in demo mode. Auto-renew acknowledgment checkbox required. One-click cancel at period end in Account, plus a Stripe Customer Portal link when available. Webhook handler is ready at `/api/stripe/webhook` for production (`STRIPE_WEBHOOK_SECRET`).
 - Post a free item (photo upload, location jittered ~0.3 mi, prohibited-item filter, recall confirmation), report listing.
 - Pages: home, search, pricing, signup/login, account, post, safety tips, FAQ, data sources, Terms, Privacy. Mobile responsive.
+- Listing-growth preview (owner approval required before merge or deploy): major city pages have **Our proud founders** (`/free-stuff/<city>/founders`, hub at `/founders`). The first 100 distinct people who post a community listing in that city can opt in; only opted-in display names are shown. A **Looking for** board sits near “Alert me when it’s free” so neighbors can say what they need, without a public chat or contact details. After a confirmed pickup, YupFree asks the recipient to pass something on. Posting can start with one photo, a title, and a location filled in from the browser or account. Opted-in founders get a small badge. The newest local community listing from the last 3 days is featured on its city page. Search stays unlimited and free, with no sign-up. Premium pricing is unchanged.
 
 ## Data & image licenses
 - ZIP coordinates: GeoNames postal codes, CC BY 4.0 (https://www.geonames.org). Attribution required.
@@ -58,6 +59,19 @@ After deploy: add a webhook endpoint for `https://YOUR_DOMAIN/api/stripe/webhook
 
 ## Before launch
 See the launch checklist in the project report; storage is JSON files in `data/` and must move to a real database.
+
+## Listing points rewards (preview, not deployed)
+
+Preview only. Do not merge or deploy until the owner approves. Search stays unlimited and free with no sign-up. Listing stays free.
+
+- 1 point per eligible free-item listing posted on or after `PROMO_START` (defaults to first boot / deploy time). Older listings do not count. Promotion ends November 30, 2027 at 11:59 PM America/Chicago. Drawing on December 1, 2027.
+- Anti-abuse defaults live in `src/points-config.js`: photo required, point pending for 48 hours or until pickup is confirmed, max 10 points per day, revoke if deleted within 48 hours or removed for reports / by an admin, one account per email.
+- Points are stored in an append-only ledger at `DATA_DIR/points.json`.
+- 50 confirmed points: claim one free year of YupFree Premium, once per account. Claiming sets `premiumUntil` for 12 months with no auto-renew and no Stripe charge. If the account already has paid Premium, the free year is stacked after the current paid period.
+- 100 confirmed points: one automatic drawing entry per person. Mail-in entry is also available.
+- Pages: `/rewards`, `/rewards/rules` (draft), account **My points**, admin tools at `/admin/rewards` when the signed-in email is in `ADMIN_EMAILS`.
+- Official rules: `content/official-rules.md`. `[START DATE]` is filled from `PROMO_START`. With `PROMO_LIVE=on`, draft labels are removed. Until then the rules page shows **Draft - not yet in effect**. Mail-in drawing entries do not require a YupFree account.
+- Points require a verified account email. Signup sends a 48-hour single-use verification link. Unverified accounts can still search and list; they earn no points, and verification does not backfill earlier listings.
 
 ## Free to list + listing rewards
 

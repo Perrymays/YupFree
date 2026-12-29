@@ -6,6 +6,17 @@ const BASE = () => process.env.BASE_URL || 'https://yupfree.com';
 const PLACEHOLDER_ADDRESS = '[MAILING ADDRESS NEEDED: add your business’s physical postal address before sending any marketing email]';
 
 const providers = {
+  // Test/dev only: records messages on DATA_DIR and never calls a network provider.
+  log: {
+    ready: () => true,
+    async send(m) {
+      const { load, save } = require('./store');
+      const list = load('email-outbox.json', []);
+      list.push({ at: new Date().toISOString(), to: m.to, subject: m.subject, text: m.text, html: m.html });
+      save('email-outbox.json', list.slice(-300));
+      return { id: 'log' };
+    },
+  },
   resend: {
     ready: () => Boolean(process.env.RESEND_API_KEY),
     async send(m) {
@@ -53,6 +64,15 @@ function wantedMatchEmail({ user, alert, listing, unsubUrl }) {
   return { to: user.email, subject, text: `A free item matching “${alert.name}” was just posted near ${alert.zip} ${where}:\n\n${listing.title}\n${postUrl}\n\nAlso see this search on YupFree: ${yf}${f.text}`,
     html: `<p>A free item matching <b>${esc(alert.name)}</b> was just posted near ${esc(alert.zip)} ${esc(where)}:</p><p><b>${esc(listing.title)}</b><br><a href="${esc(postUrl)}">${esc(viewLabel)}</a>${isTn ? `<br><a href="${esc(yf)}">See this search on YupFree</a>` : ''}</p>${f.html}`,
     headers: { 'List-Unsubscribe': `<${unsubUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } };
+}
+function verifyAccountEmail({ user, verifyUrl }) {
+  const name = String(user.name || '').trim().split(/\s+/)[0] || 'there';
+  return {
+    to: user.email,
+    subject: 'Verify your YupFree email',
+    text: `Hi ${name},\n\nPlease verify your YupFree email by opening this link. It expires in 48 hours and can be used once:\n${verifyUrl}\n\nIf you did not create a YupFree account, you can ignore this email.\n\n--\n${mailingAddress()}`,
+    html: `<p>Hi ${esc(name)},</p><p>Please verify your YupFree email. This link expires in 48 hours and can be used once:</p><p><a href="${esc(verifyUrl)}">Verify my email</a></p><p>If you did not create a YupFree account, you can ignore this email.</p><hr><p style="font-size:12px;color:#666">${esc(mailingAddress())}</p>`,
+  };
 }
 function confirmEmail({ entry, confirmUrl, unsubUrl }) {
   const f = footer(unsubUrl, 'You (or someone using this address) asked to get YupFree news and tips.');
@@ -117,4 +137,4 @@ ${otherPhotoUrl ? `<p><img src="${esc(otherPhotoUrl)}" alt="Photo of ${esc(other
 <hr><p style="font-size:12px;color:#666">${esc(why)}<br>${esc(mailingAddress())}</p></div>`;
   return { to: toUser.email, subject: `Arrange pickup of “${item}” with ${otherName}`.slice(0, 120), text, html };
 }
-module.exports = { itemWantedEmail, introEmail, SAFETY_HEAD, SAFETY_LINE, SAFETY_TIPS, enabled, listEnabled, providerName, send, wantedMatchEmail, confirmEmail, mailingAddress, PLACEHOLDER_ADDRESS };
+module.exports = { itemWantedEmail, introEmail, SAFETY_HEAD, SAFETY_LINE, SAFETY_TIPS, enabled, listEnabled, providerName, send, wantedMatchEmail, confirmEmail, verifyAccountEmail, mailingAddress, PLACEHOLDER_ADDRESS };

@@ -102,7 +102,7 @@ async function main() {
     const same = client('7.7.7.8'); for (let i = 0; i < 10; i++) { const x = await sub({ email: `rl2${i}@example.com`, consent: true, source: 'footer' }, same); if (x.status === 429) limited = true; }
     ok(limited, 'sign-up spam from one network is rate-limited');
     ok(!fs.existsSync(path.join(DATA, 'outbox.json')), 'no emails were sent or queued (provider disabled)');
-  } finally { srv.kill(); fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+  } finally { srv.kill(); await new Promise((r) => setTimeout(r, 400)); try { fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* temp dir cleanup race */ } }
   console.log(failed ? `${failed} FAILED` : 'all alert tests passed'); process.exit(failed ? 1 : 0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

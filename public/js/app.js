@@ -102,7 +102,7 @@ function footer() {
   <div><a class="brand" href="/" style="color:#fff">${LOGO}<span>Yup<b>Free</b></span></a><p style="max-width:320px;font-size:14px">Yup, it's free. One search across community giveaways, partner networks and the big marketplaces, anywhere in the US.</p></div>
   <div><h4>Product</h4><a href="/search">Search</a><a href="/free-stuff">Free stuff by city</a><a href="/free-stuff-near-me">Free stuff near me</a><a href="/free-stuff-on-offerup-and-marketplace">OfferUp &amp; Marketplace searches</a><a href="/curb-alerts-near-me">Curb alerts near me</a><a href="/post">Post a free item</a><a href="/pricing">Pricing</a><a href="/account">My account &amp; alerts</a><a href="#share" data-share="footer">Share YupFree</a></div>
   <div><h4>Help</h4><a href="/about">About &amp; our story</a><a href="/safety">Safety tips</a><a href="/community">Community guidelines</a><a href="/faq">FAQ</a><a href="/about-data">Where listings come from</a><a href="mailto:support@yupfree.com">Contact support</a></div>
-  <div><h4>Legal</h4><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/community#prohibited">Prohibited items</a><a href="/terms#subscription">Cancel anytime policy</a><a href="/privacy#ccpa">Do Not Sell or Share My Info</a></div></div>
+  <div><h4>Legal</h4><a href="/terms">Terms of Use</a><a href="/privacy">Privacy Policy</a><a href="/rewards">Listing points rewards</a><a href="/rewards/rules">Official Rules (draft)</a><a href="/community#prohibited">Prohibited items</a><a href="/terms#subscription">Cancel anytime policy</a><a href="/privacy#ccpa">Do Not Sell or Share My Info</a></div></div>
   <div class="elist" id="footerList"></div><div class="legal-line"><img class="boa-logo" src="/img/theboaco-logo-footer.png" alt="TheBOAco LLC logo" width="18" height="18" loading="lazy"> © 2026 TheBOAco LLC · 12650 N Beach St Ste 114 PMB 6003, Fort Worth, TX 76244. YupFree is a service of TheBOAco LLC. YupFree is not affiliated with, endorsed by, or sponsored by Facebook/Meta, Craigslist, Nextdoor, OfferUp, Freecycle, Buy Nothing or Trash Nothing. Links to those sites open their own search pages; we do not copy or scrape their listings. Items are offered by individuals “as is.” Check recalls at <a style="display:inline" href="https://www.cpsc.gov/Recalls" target="_blank" rel="noopener">CPSC.gov</a>.</div></div></footer>`;
 }
 async function mountChrome() {
@@ -110,11 +110,13 @@ async function mountChrome() {
   document.body.insertAdjacentHTML('beforeend', footer());
   wireHeader();
   try {
-    const { user, premium, pendingPickups, wantedUnread } = await api('/api/me');
-    window.ME = { user, premium, pendingPickups };
+    const { user, premium, pendingPickups, wantedUnread, founderAsk, founderCities } = await api('/api/me');
+    window.ME = { user, premium, pendingPickups, founderAsk, founderCities };
     if (user) { accountMenu(user, premium); const nl = document.querySelector('.nav-signup'); if (nl) nl.remove(); }
     setBadge('badgeAlerts', wantedUnread); setBadge('badgeMsgs', pendingPickups);
     window.ME.wantedUnread = wantedUnread;
+    if (founderAsk) founderAskBanner(founderAsk);
+    if (user && !user.emailVerified) verifyEmailBanner();
     document.dispatchEvent(new CustomEvent('me', { detail: window.ME }));
   } catch {}
   const fl = document.getElementById('footerList'); if (fl) emailListForm(fl, 'footer');
@@ -200,8 +202,9 @@ const stars = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n
 function giverLine(p, compact) {
   if (!p) return '';
   const r = p.completed ? `<span class="stars" title="${p.average} out of 5">${stars(p.average)}</span> <b>${p.average}</b> · ${p.completed} completed giveaway${p.completed === 1 ? '' : 's'}` : 'New giver · no reviews yet';
-  return compact ? `<div class="giver compact">${p.completed ? `<span class="stars">★</span> ${p.average} · ${p.completed} giveaway${p.completed === 1 ? '' : 's'}` : 'New giver'}</div>`
-    : `<div class="giver">🎁 Given by <a href="/u/${esc(p.id)}">${esc(p.name)}</a> · ${r}</div>`;
+  const badge = p.founder ? ' <span class="founder-badge">Founder</span>' : '';
+  return compact ? `<div class="giver compact">${p.completed ? `<span class="stars">★</span> ${p.average} · ${p.completed} giveaway${p.completed === 1 ? '' : 's'}` : 'New giver'}${badge}</div>`
+    : `<div class="giver">🎁 Given by <a href="/u/${esc(p.id)}">${esc(p.name)}</a>${badge} · ${r}</div>`;
 }
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 function ownerRequests(st, id) {
@@ -235,6 +238,23 @@ async function loadListingActions(l) {
     box.querySelector('#wantBtn').onclick = async () => { try { await api(`/api/listings/${encodeURIComponent(l.id)}/request`, { method: 'POST', body: { message: box.querySelector('#wantMsg').value } }); loadListingActions(l); } catch (e) { if (e.data && e.data.needsPhoto) box.innerHTML = needsPhotoPrompt(location.pathname + location.search); else box.querySelector('#wantErr').textContent = e.message; } };
   } catch (e) { box.textContent = ''; }
 }
+function passItOnHtml() {
+  return `<div class="banner ok pass-it-on"><p><b>Thank you! Your pickup is confirmed.</b></p><p>Pass something on: if you have an item you no longer need, list it free for a neighbor.</p><p><a class="btn btn-primary" href="/post">Post a free item</a></p></div>`;
+}
+function verifyEmailBanner() {
+  if (document.getElementById('verifyEmailBanner')) return;
+  document.querySelector('.site-header')?.insertAdjacentHTML('afterend', `<div class="banner warn founder-ask-banner" id="verifyEmailBanner"><b>Verify your email to start earning points.</b> Search, listing, and the rest of YupFree still work. <button class="btn btn-green btn-sm" type="button" id="resendVerify">Resend verification email</button> <span class="hint" id="verifyMsg"></span></div>`);
+  const btn = document.getElementById('resendVerify');
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    try { const r = await api('/api/verify-email/resend', { method: 'POST', body: {} }); document.getElementById('verifyMsg').textContent = r.message || 'Sent.'; }
+    catch (e) { document.getElementById('verifyMsg').textContent = e.message; btn.disabled = false; }
+  };
+}
+function founderAskBanner(ask) {
+  if (!ask || document.getElementById('founderAskBanner')) return;
+  document.querySelector('.site-header')?.insertAdjacentHTML('afterend', `<div class="banner info founder-ask-banner" id="founderAskBanner"><b>${esc(ask.question)}</b> We would show your display name only. <a href="/free-stuff/${esc(ask.slug)}/founders">Answer for ${esc(ask.name)}</a></div>`);
+}
 // Recipient prompt: confirm pickup + 1-5 stars + optional short review.
 async function renderPickups(el) {
   const { pickups } = await api('/api/pickups/pending');
@@ -255,7 +275,7 @@ async function renderPickups(el) {
     ta.oninput = () => { box.querySelector('.cnt').textContent = ta.value.length; };
     box.querySelector('.go').onclick = async () => {
       err.style.display = 'none'; if (!v) { err.textContent = 'Tap a star rating first.'; err.style.display = ''; return; }
-      try { await api(`/api/pickups/${encodeURIComponent(box.dataset.id)}/confirm`, { method: 'POST', body: { rating: v, review: ta.value } }); box.innerHTML = '<div class="banner ok">Thank you! Your pickup is confirmed and your rating was saved.</div>'; document.querySelector('.pickup-banner')?.remove(); }
+      try { await api(`/api/pickups/${encodeURIComponent(box.dataset.id)}/confirm`, { method: 'POST', body: { rating: v, review: ta.value } }); box.innerHTML = passItOnHtml(); document.querySelector('.pickup-banner')?.remove(); }
       catch (e) { err.textContent = e.message; err.style.display = ''; }
     };
     box.querySelector('.no').onclick = async () => { if (!confirm('Tell the giver you did not pick this up?')) return; await api(`/api/pickups/${encodeURIComponent(box.dataset.id)}/decline`, { method: 'POST' }); box.remove(); document.querySelector('.pickup-banner')?.remove(); };

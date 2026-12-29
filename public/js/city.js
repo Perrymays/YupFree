@@ -2,6 +2,7 @@
 (function () {
   const r = document.getElementById('radius'), rv = document.getElementById('radiusVal');
   if (r && rv) r.oninput = () => { rv.textContent = r.value + (r.value == 1 ? ' mile' : ' miles'); };
+  featuredLocal();
   const box = document.getElementById('live'); if (!box) return;
   const { zip, radius, city, mode, kind, slug, cat } = box.dataset;
   if (mode === 'cached') return cachedPreview(box, { zip, radius, city, kind, slug, cat });
@@ -21,6 +22,23 @@
     })
     .catch(() => { box.innerHTML = '<p class="hint">The live preview is unavailable right now. The full search above still works.</p>'; });
 })();
+
+function featuredLocal() {
+  const box = document.getElementById('featuredLocal'); if (!box) return;
+  fetch('/api/city-featured?slug=' + encodeURIComponent(box.dataset.slug || ''))
+    .then((x) => x.json())
+    .then(({ listing }) => {
+      if (!listing) { box.hidden = true; box.innerHTML = ''; return; }
+      const badge = listing.poster && listing.poster.founder ? ' <span class="founder-badge">Founder</span>' : '';
+      box.hidden = false;
+      box.innerHTML = '<div class="featured-local"><p class="featured-kicker">Newest local community listing</p>'
+        + '<a class="featured-card" href="/search?loc=' + encodeURIComponent(listing.zip || '') + '&q=' + encodeURIComponent((listing.title || '').split(' ')[0] || '') + '">'
+        + '<img src="' + esc(listing.image || '/img/boxes.jpg') + '" alt="">'
+        + '<span><b>' + esc(listing.title) + '</b>' + badge
+        + '<small>' + esc(listing.neighborhood || '') + ' · ' + timeAgo(listing) + '</small></span></a></div>';
+    })
+    .catch(() => { box.hidden = true; });
+}
 
 // Hidden-until-ready pages (expansion cities, categories, moving) read a cached index only, never the live APIs.
 function cachedPreview(box, d) {

@@ -8,6 +8,7 @@ const geo = require('./geo');
 const { LASTMOD } = require('./metros');
 const gobig = require('./gobig');
 const gate = require('./gate');
+const founders = require('./founders');
 
 const BASE = (process.env.BASE_URL || 'https://yupfree.com').replace(/\/$/, '');
 const PUB = path.join(__dirname, '..', 'public');
@@ -194,6 +195,8 @@ function cityPage(c, opts = {}) {
  </form>
  ${goFast(c)}
  <div class="free-list-note"><span class="tick" aria-hidden="true">✓</span><span><b>Giving something away in ${esc(c.name)}?</b> Free to list. Unlimited listings. No subscription needed.</span><a href="/post">Post a free item →</a></div>
+ ${founders.isMajor(c.slug) ? `<p class="founders-cta"><a class="btn btn-green" href="/free-stuff/${esc(c.slug)}/founders">Our proud founders</a> <a class="btn btn-ghost founders-ghost" href="/founders">Major cities</a></p>` : ''}
+ <div id="featuredLocal" data-slug="${esc(c.slug)}" hidden></div>
 </div></section>
 
 <section class="city-sec"><div class="container narrow-col">
@@ -201,6 +204,12 @@ function cityPage(c, opts = {}) {
  <div id="live" data-zip="${esc(c.zip)}" data-radius="${c.radius}" data-city="${esc(c.name)}"${c.expansion ? ` data-mode="cached" data-kind="city" data-slug="${esc(c.slug)}"` : ''} aria-live="polite"><p class="hint">Checking for listings near ZIP ${esc(c.zip)}…</p></div>
  <p class="hint">A quick preview from YupFree community posts and Trash Nothing. Use the full search for every result and one-tap links to Marketplace, Craigslist, Nextdoor and OfferUp.</p>
 </div></section>
+${founders.isMajor(c.slug) ? `<section class="city-sec alt" id="looking"><div class="container narrow-col">
+ <h2>Looking for in ${esc(c.name)}</h2>
+ <p>Neighbors can say what they need nearby. Givers can see that demand and post a free item. This is a moderated board, not a public chat, and it never shows emails, phone numbers or street addresses.</p>
+ <div id="lookingBoard" data-slug="${esc(c.slug)}" data-city="${esc(c.name)}"><p class="hint">Loading the Looking for board…</p></div>
+ <p class="hint">Want a private ping when a match is posted? <button class="btn btn-green btn-sm" type="button" onclick="openWanted({ zip: '${esc(c.zip)}' })">Alert me when it’s free</button> is the optional Premium alert. Searching stays free.</p>
+</div></section>` : ''}
 
 <section class="city-sec alt"><div class="container narrow-col">
  <h2>Free stuff in ${esc(c.name)}: what to know</h2>
@@ -264,7 +273,7 @@ ${moreLinks(c)}<section class="city-sec"><div class="container narrow-col faq">
  <p class="fine">YupFree is not affiliated with, endorsed by, or sponsored by Facebook/Meta, Craigslist, Nextdoor, OfferUp, Freecycle, Buy Nothing, Trash Nothing or any city named on this page. ${M ? 'Check current local rules with your city before you set items out.' : `Rules and addresses were checked in ${CHECKED} and can change.`}</p>
 </div></section>
 </main>
-<script src="/js/app.js"></script><script src="/js/city.js" defer></script></body></html>`;
+<script src="/js/app.js"></script><script src="/js/city.js" defer></script>${founders.isMajor(c.slug) ? '<script src="/js/looking.js" defer></script>' : ''}</body></html>`;
 }
 
 /** Other city pages within 60 miles that Google may index (original pages, or expansion pages that passed the gate). */
@@ -522,6 +531,57 @@ function homeLinks() {
 function robotsTxt() {
   return `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /go/\nDisallow: /confirm-email\nDisallow: /unsubscribe\n\nSitemap: ${BASE}/sitemap.xml\n`;
 }
+function foundersHubPage() {
+  const urlPath = '/founders';
+  const title = 'Our proud founders by city · YupFree';
+  const desc = 'The first 100 people who list a free item in a major city can be named YupFree founders, if they opt in. Names fill in as people list.';
+  const cities = founders.majorCities();
+  const body = `<section class="city-hero"><div class="container">
+ <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YupFree</a> › Our proud founders</nav>
+ <h1>Our proud founders</h1>
+ <p class="lead">Each major city can name its first 100 YupFree founders: the first 100 people who list a free item there, in the order they listed, and only if they choose to be named. We show a display name only.</p>
+</div></section>
+<section class="city-sec"><div class="container narrow-col">
+ <h2>Major cities</h2>
+ <p>Open a city to see opted-in founders. Empty lists invite the next neighbor to list. We never invent names or counts.</p>
+ <div id="foundersHub" class="founders-hub"><p class="hint">Loading cities…</p></div>
+ <p class="chips">${cities.map((c) => `<a class="chip big" href="/free-stuff/${esc(c.slug)}/founders">${esc(c.name)}, ${esc(c.st)}</a>`).join(' ')}</p>
+</div></section>`;
+  return pageShell({ title, desc, urlPath, noindex: true, body, script: '<script src="/js/founders.js" defer></script>' });
+}
+
+function foundersCityPage(c) {
+  const urlPath = `/free-stuff/${c.slug}/founders`;
+  const title = `Our proud founders in ${c.name}, ${c.st} · YupFree`;
+  const desc = `YupFree founders in ${c.name}: the first 100 people who listed a free item there, shown only if they opted in.`;
+  const body = `<section class="city-hero"><div class="container">
+ <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YupFree</a> › <a href="/free-stuff/${esc(c.slug)}">${esc(c.name)}</a> › Our proud founders</nav>
+ <h1>Our proud founders in ${esc(c.name)}, ${esc(c.st)}</h1>
+ <p class="lead">The first 100 people who post a free YupFree listing in ${esc(c.name)} can be named founders, in the order they first listed. A person appears here only if they opted in. We show a display name only.</p>
+ <p><a class="btn btn-ghost founders-ghost" href="/free-stuff/${esc(c.slug)}">Back to ${esc(c.name)}</a> <a class="btn btn-primary" href="/post">Post a free item</a></p>
+</div></section>
+<section class="city-sec"><div class="container narrow-col">
+ <div id="foundersCity" data-slug="${esc(c.slug)}" data-city="${esc(c.name)}"><p class="hint">Loading founders…</p></div>
+</div></section>`;
+  return pageShell({ title, desc, urlPath, noindex: true, body, script: '<script src="/js/founders.js" defer></script>' });
+}
+
+function lookingCityPage(c) {
+  const urlPath = `/free-stuff/${c.slug}/looking`;
+  const title = `Looking for in ${c.name}, ${c.st} · YupFree`;
+  const desc = `See what neighbors in ${c.name} are looking for, and post a free item if you can help.`;
+  const body = `<section class="city-hero"><div class="container">
+ <nav class="crumbs" aria-label="Breadcrumb"><a href="/">YupFree</a> › <a href="/free-stuff/${esc(c.slug)}">${esc(c.name)}</a> › Looking for</nav>
+ <h1>Looking for in ${esc(c.name)}, ${esc(c.st)}</h1>
+ <p class="lead">Say what you need nearby. Givers can see real demand. This board is moderated, and it never shows private contact details.</p>
+</div></section>
+<section class="city-sec"><div class="container narrow-col">
+ <div id="lookingBoard" data-slug="${esc(c.slug)}" data-city="${esc(c.name)}"><p class="hint">Loading the Looking for board…</p></div>
+ <p class="hint">Prefer a private ping? <button class="btn btn-green btn-sm" type="button" onclick="openWanted({ zip: '${esc(c.zip)}' })">Alert me when it’s free</button> is the optional Premium alert.</p>
+</div></section>`;
+  return pageShell({ title, desc, urlPath, noindex: true, body, script: '<script src="/js/looking.js" defer></script>' });
+}
+
 function sitemapXml() {
   const mt = (f) => { try { return fs.statSync(path.join(PUB, f)).mtime.toISOString().slice(0, 10); } catch { return new Date().toISOString().slice(0, 10); } };
   const cityDate = fs.statSync(path.join(__dirname, 'cities.js')).mtime.toISOString().slice(0, 10);
@@ -534,4 +594,4 @@ function sitemapXml() {
     ['/faq', mt('faq.html'), 'monthly', '0.4'], ['/about', mt('about.html'), 'monthly', '0.4'], ['/about-data', mt('about-data.html'), 'monthly', '0.3'], ['/community', mt('community.html'), 'yearly', '0.3'], ['/terms', mt('terms.html'), 'yearly', '0.2'], ['/privacy', mt('privacy.html'), 'yearly', '0.2']];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${u.map(([p, d, f, pr]) => `  <url><loc>${BASE}${p === '/' ? '/' : p}</loc><lastmod>${d}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join('\n')}\n</urlset>\n`;
 }
-module.exports = { guidePage, guidePages, homeLinks, cityPage, categoryPage, movingPage, hubPage, robotsTxt, sitemapXml, staticPage, BASE, STATIC_META };
+module.exports = { guidePage, guidePages, homeLinks, cityPage, categoryPage, movingPage, hubPage, foundersHubPage, foundersCityPage, lookingCityPage, robotsTxt, sitemapXml, staticPage, BASE, STATIC_META };
