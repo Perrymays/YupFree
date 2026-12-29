@@ -138,20 +138,21 @@ function ensurePromoStart() {
 function eligibleToEarn({ listing, user, reports, startMs, endMs }) {
   if (!CONFIG.enabled()) return { ok: false, reason: 'off' };
   if (!user || !user.email) return { ok: false, reason: 'no-account' };
+  if (!user.emailVerified) return { ok: false, reason: 'email-unverified' };
+  if (listing.pointsIneligible) return { ok: false, reason: 'posted-before-verify' };
   if (!listing || listing.userId !== user.id) return { ok: false, reason: 'not-owner' };
   if (listing.source && listing.source !== 'community') return { ok: false, reason: 'not-community' };
   if (!inPromoWindow(listing.postedAt, startMs, endMs)) return { ok: false, reason: 'outside-window' };
   if (CONFIG.requirePhoto && !hasPhoto(listing)) return { ok: false, reason: 'no-photo' };
   if (listing.adminRemoved) return { ok: false, reason: 'admin-removed' };
-  if (reportedIds(reports).has(listing.id) && listing.removed) return { ok: false, reason: 'reported-removed' };
+  if (listing.reportUpheld || (reports || []).some((r) => r.id === listing.id && r.upheld)) return { ok: false, reason: 'report-upheld' };
   return { ok: true };
 }
 
 function shouldRevoke({ listing, reports, state, now }) {
   if (!listing) return { yes: true, reason: 'listing-missing' };
   if (listing.adminRemoved) return { yes: true, reason: 'admin-removed' };
-  const reported = reportedIds(reports).has(listing.id);
-  if (reported && listing.removed) return { yes: true, reason: 'removed-for-reports' };
+  if (listing.reportUpheld || (reports || []).some((r) => r.id === listing.id && r.upheld)) return { yes: true, reason: 'report-upheld' };
   if (listing.removed) {
     const posted = Date.parse(listing.postedAt);
     const removedAt = Date.parse(listing.removedAt || nowIso(now));
@@ -179,6 +180,7 @@ function canConfirm({ listing, reports, exchanges, now }) {
 function reconcileUser({ user, listings, reports = [], exchanges = [], now = Date.now() }) {
   if (!CONFIG.enabled() || !user) return summary({ user, listings, reports, exchanges, now });
   if (user.previewSample === 'sample-preview-points') return summary({ user, listings, reports, exchanges, now });
+  if (!user.emailVerified) return summary({ user, listings, reports, exchanges, now });
   const data = read();
   const startMs = promoStartMs(data);
   const endMs = promoEndMs();
@@ -269,7 +271,9 @@ function summary({ user, listings = [], reports = [], exchanges = [], now = Date
   if (!user) {
     return {
       enabled: CONFIG.enabled(),
+      live: CONFIG.live(),
       bannerCopy: CONFIG.bannerCopy,
+      rulesLinkLabel: CONFIG.live() ? 'Official Rules' : 'See the draft rules',
       promoStart: new Date(startMs).toISOString(),
       promoEnd: new Date(endMs).toISOString(),
       drawingDate: CONFIG.drawingDateLabel,
@@ -282,7 +286,11 @@ function summary({ user, listings = [], reports = [], exchanges = [], now = Date
   const rewardUnlocked = confirmed >= CONFIG.reward50Threshold;
   return {
     enabled: CONFIG.enabled(),
+    live: CONFIG.live(),
+    rulesPageLabel: CONFIG.live() ? 'Official Rules' : 'Draft Official Rules',
     blocked,
+    emailVerified: Boolean(user.emailVerified),
+    verifyMessage: user.emailVerified ? null : 'Verify your email to start earning points.',
     email,
     confirmed,
     pending,
@@ -321,6 +329,7 @@ function summary({ user, listings = [], reports = [], exchanges = [], now = Date
 function claimReward50({ user, auth, listings = [], reports = [], exchanges = [], now = Date.now() }) {
   if (!CONFIG.enabled()) throw fail(404, 'The points program is not open.');
   if (!user) throw fail(401, 'Log in first.');
+  if (!user.emailVerified) throw fail(403, 'Verify your email to start earning points.');
   reconcileUser({ user, listings, reports, exchanges, now });
   const fresh = read();
   const { confirmed } = totalsFor(fresh.entries, user.id);
@@ -389,7 +398,7 @@ function leaderboard(users) {
   return ids.map((id) => {
     const { confirmed, pending } = totalsFor(data.entries, id);
     const u = byId[id] || {};
-    return { userId: id, email: u.email || '', name: u.name || '', confirmed, pending };
+    return { userId: id, email: u.email || '', name: u.name || '', confirmed, pending, emailVerified: Boolean(u.emailVerified) };
   }).filter((r) => r.confirmed || r.pending).sort((a, b) => b.confirmed - a.confirmed || b.pending - a.pending);
 }
 
@@ -462,7 +471,10 @@ function publicConfig() {
   const startMs = promoStartMs(data);
   return {
     enabled: CONFIG.enabled(),
+    live: CONFIG.live(),
     bannerCopy: CONFIG.bannerCopy,
+    rulesLinkLabel: CONFIG.live() ? 'Official Rules' : 'See the draft rules',
+    rulesPageLabel: CONFIG.live() ? 'Official Rules' : 'Draft Official Rules',
     promoStart: new Date(startMs).toISOString(),
     promoEnd: new Date(promoEndMs()).toISOString(),
     drawingDate: CONFIG.drawingDateLabel,

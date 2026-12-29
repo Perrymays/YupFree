@@ -5,6 +5,7 @@ const TZ = 'America/Chicago';
 
 const CONFIG = {
   enabled: () => process.env.POINTS_PROMO !== 'off',
+  live: () => process.env.PROMO_LIVE === 'on',
   timezone: TZ,
   // PROMO_START is an ISO date or datetime. If unset, the first boot time is stored in points.json.
   promoStartEnv: () => process.env.PROMO_START || '',
@@ -22,7 +23,7 @@ const CONFIG = {
   reward50Limit: 1,
   drawingThreshold: 100,
   drawingEntriesPerPerson: 1,
-  prizeLabel: '$100 gift card',
+  prizeLabel: '$100 Amazon.com gift card',
   premiumMonthlyCents: 299,
   bannerCopy: 'Earn 1 point for every free item you list. 100 points enters you in the $100 gift card drawing.',
   drawingEnteredCopy: "You're entered in the Dec 1, 2027 drawing for a $100 gift card",

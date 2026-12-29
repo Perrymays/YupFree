@@ -4,18 +4,37 @@
   async function loadPoints() {
     try { return await api('/api/points'); } catch { return null; }
   }
-  function bannerHtml() {
-    return `<p>Earn 1 point for every free item you list. 100 points enters you in the $100 gift card drawing.</p><a href="/rewards/rules">See the draft rules</a>`;
+  function applyRulesLabels(cfg) {
+    const live = Boolean(cfg && cfg.live);
+    const bannerLabel = live ? 'Official Rules' : 'See the draft rules';
+    document.querySelectorAll('#pointsBanner a[href="/rewards/rules"]').forEach((a) => { a.textContent = bannerLabel; });
+    document.querySelectorAll('a[href="/rewards/rules"]').forEach((a) => {
+      if (a.closest('.site-footer') && /Official Rules/.test(a.textContent)) a.textContent = live ? 'Official Rules' : 'Official Rules (draft)';
+    });
   }
-  document.addEventListener('DOMContentLoaded', () => {
-    const banner = document.getElementById('pointsBanner');
-    if (banner && !banner.innerHTML.trim()) banner.innerHTML = bannerHtml();
+  document.addEventListener('DOMContentLoaded', async () => {
+    try { const cfg = await api('/api/config'); applyRulesLabels(cfg.points || {}); } catch { /* keep the draft labels already in the HTML */ }
   });
   document.addEventListener('me', async () => {
     const box = document.getElementById('pointsBox');
     if (!box) return;
     const g = await loadPoints();
     if (!g || g.enabled === false) { box.innerHTML = '<p class="hint">Listing points are not open right now. Search stays free, and listing stays free.</p>'; return; }
+    applyRulesLabels(g);
+    const rulesLabel = g.rulesPageLabel || (g.live ? 'Official Rules' : 'Draft Official Rules');
+    if (!g.emailVerified) {
+      box.innerHTML = `<div class="banner warn" id="pointsVerifyBanner"><b>Verify your email to start earning points.</b> Search, listing, and the rest of YupFree still work as usual. Listings posted before you verify do not earn points later.</div>
+        <p><button class="btn btn-green btn-sm" type="button" id="pointsResendVerify">Resend verification email</button> <span class="hint" id="pointsVerifyMsg"></span></p>
+        <p class="hint">Search stays unlimited and free with no sign-up. Listing stays free. <a href="/rewards/rules">${rulesLabel}</a></p>`;
+      const btn = document.getElementById('pointsResendVerify');
+      if (btn) btn.onclick = async () => {
+        btn.disabled = true;
+        try { const r = await api('/api/verify-email/resend', { method: 'POST', body: {} }); document.getElementById('pointsVerifyMsg').textContent = r.message || 'Sent.'; }
+        catch (e) { document.getElementById('pointsVerifyMsg').textContent = e.message; btn.disabled = false; }
+      };
+      if (location.hash === '#points') document.getElementById('pointsPanel')?.scrollIntoView();
+      return;
+    }
     const reward = g.reward50 || {};
     const drawing = g.drawing || {};
     const claimBtn = reward.unlocked && !reward.claimed
@@ -36,7 +55,7 @@
       <p style="margin:12px 0 4px"><b>${g.progress100?.have || 0} of ${g.progress100?.need || 100}</b> toward the gift card drawing</p>
       <div class="progress"><i style="width:${pct(g.progress100?.have, g.progress100?.need)}%"></i></div>
       ${claimed}${claimBtn}${entered}
-      <p class="hint" style="margin:12px 0">A point stays pending for ${g.pendingHours || 48} hours unless the pickup is confirmed sooner. Up to ${g.maxPointsPerDay || 10} points per day. Search stays unlimited and free with no sign-up. Listing stays free. <a href="/rewards/rules">Draft Official Rules</a></p>
+      <p class="hint" style="margin:12px 0">A point stays pending for ${g.pendingHours || 48} hours unless the pickup is confirmed sooner. Up to ${g.maxPointsPerDay || 10} points per day. Search stays unlimited and free with no sign-up. Listing stays free. <a href="/rewards/rules">${rulesLabel}</a></p>
       <h4 style="margin:16px 0 6px">Listings and points</h4>${rows}`;
     const btn = document.getElementById('claim50');
     if (btn) btn.onclick = async () => {

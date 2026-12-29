@@ -70,7 +70,8 @@ Preview only. Do not merge or deploy until the owner approves. Search stays unli
 - 50 confirmed points: claim one free year of YupFree Premium, once per account. Claiming sets `premiumUntil` for 12 months with no auto-renew and no Stripe charge. If the account already has paid Premium, the free year is stacked after the current paid period.
 - 100 confirmed points: one automatic drawing entry per person. Mail-in entry is also available.
 - Pages: `/rewards`, `/rewards/rules` (draft), account **My points**, admin tools at `/admin/rewards` when the signed-in email is in `ADMIN_EMAILS`.
-- Official rules draft: `content/official-rules-draft.md`. The rules page shows **Draft - not yet in effect**.
+- Official rules: `content/official-rules.md`. `[START DATE]` is filled from `PROMO_START`. With `PROMO_LIVE=on`, draft labels are removed. Until then the rules page shows **Draft - not yet in effect**. Mail-in drawing entries do not require a YupFree account.
+- Points require a verified account email. Signup sends a 48-hour single-use verification link. Unverified accounts can still search and list; they earn no points, and verification does not backfill earlier listings.
 
 ## Free to list + listing rewards
 

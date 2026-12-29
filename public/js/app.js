@@ -116,6 +116,7 @@ async function mountChrome() {
     setBadge('badgeAlerts', wantedUnread); setBadge('badgeMsgs', pendingPickups);
     window.ME.wantedUnread = wantedUnread;
     if (founderAsk) founderAskBanner(founderAsk);
+    if (user && !user.emailVerified) verifyEmailBanner();
     document.dispatchEvent(new CustomEvent('me', { detail: window.ME }));
   } catch {}
   const fl = document.getElementById('footerList'); if (fl) emailListForm(fl, 'footer');
@@ -239,6 +240,16 @@ async function loadListingActions(l) {
 }
 function passItOnHtml() {
   return `<div class="banner ok pass-it-on"><p><b>Thank you! Your pickup is confirmed.</b></p><p>Pass something on: if you have an item you no longer need, list it free for a neighbor.</p><p><a class="btn btn-primary" href="/post">Post a free item</a></p></div>`;
+}
+function verifyEmailBanner() {
+  if (document.getElementById('verifyEmailBanner')) return;
+  document.querySelector('.site-header')?.insertAdjacentHTML('afterend', `<div class="banner warn founder-ask-banner" id="verifyEmailBanner"><b>Verify your email to start earning points.</b> Search, listing, and the rest of YupFree still work. <button class="btn btn-green btn-sm" type="button" id="resendVerify">Resend verification email</button> <span class="hint" id="verifyMsg"></span></div>`);
+  const btn = document.getElementById('resendVerify');
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    try { const r = await api('/api/verify-email/resend', { method: 'POST', body: {} }); document.getElementById('verifyMsg').textContent = r.message || 'Sent.'; }
+    catch (e) { document.getElementById('verifyMsg').textContent = e.message; btn.disabled = false; }
+  };
 }
 function founderAskBanner(ask) {
   if (!ask || document.getElementById('founderAskBanner')) return;

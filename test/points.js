@@ -18,12 +18,28 @@ function client(ip) {
   return { call };
 }
 let n = 0;
-async function newUser(name, ip, email) {
+const outbox = () => { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'email-outbox.json'), 'utf8')); } catch { return []; } };
+function latestVerifyToken(email) {
+  const msg = [...outbox()].reverse().find((m) => m.to === email && /verify-email\?token=/.test(m.text || ''));
+  const raw = msg && /token=([^\s]+)/.exec(msg.text);
+  return raw ? decodeURIComponent(raw[1]) : null;
+}
+async function verifyUser(c) {
+  const token = latestVerifyToken(c.email);
+  if (!token) throw new Error('no verification token for ' + c.email);
+  const r = await fetch(BASE + '/verify-email?token=' + encodeURIComponent(token));
+  return r.status;
+}
+async function newUser(name, ip, email, { verify = true } = {}) {
   const c = client(ip);
   const addr = email || `${name.replace(/\W/g, '').toLowerCase()}${++n}${Date.now()}@example.com`;
   const r = await c.call('/api/signup', 'POST', { name, email: addr, password: 'password123', agreeTerms: true, agreeAge: true });
   c.id = r.body.user.id; c.email = addr;
   await c.call('/api/me/photo', 'POST', { photo: require('./photo-fixture') });
+  if (verify) {
+    const status = await verifyUser(c);
+    if (status !== 200) throw new Error('verify failed for ' + addr);
+  }
   return c;
 }
 const fields = (over = {}) => ({ title: 'Oak side table', description: 'Small oak table, porch pickup.', category: 'Furniture', condition: 'Good', zip: '60614', pickup: 'Porch pickup', confirmFree: true, confirmSafe: true, photo: PNG, ...over });
@@ -39,7 +55,7 @@ async function unitLedger() {
   process.env.PROMO_START = '2026-12-01T06:00:00.000Z';
   for (const p of ['../src/store', '../src/points', '../src/points-config']) delete require.cache[require.resolve(p)];
   const pts = require('../src/points');
-  const user = { id: 'u1', email: 'pat@example.com', name: 'Pat' };
+  const user = { id: 'u1', email: 'pat@example.com', name: 'Pat', emailVerified: true, emailVerifiedAt: '2026-12-01T00:00:00.000Z' };
   const listing = (id, hoursAgo, extra = {}) => ({
     id, userId: 'u1', title: `Item ${id}`, hasPhoto: true, image: '/uploads/x.png', images: ['/uploads/x.png'],
     postedAt: new Date(Date.now() - hoursAgo * 3600e3).toISOString(), source: 'community', ...extra,
@@ -65,8 +81,8 @@ async function main() {
   const start = new Date(Date.now() - 40 * 86400e3).toISOString();
   const srv = spawn('node', ['server.js'], {
     env: {
-      ...process.env, PORT, DATA_DIR: DATA, STRIPE_SECRET_KEY: '', EMAIL_PROVIDER: '', REWARDS: '',
-      TRASHNOTHING_API_KEY: '', DEMO_DATA: '', PROMO_START: start, POINTS_PROMO: 'on',
+      ...process.env, PORT, DATA_DIR: DATA, STRIPE_SECRET_KEY: '', STRIPE_LIVE_SECRET_KEY: '', EMAIL_PROVIDER: 'log', EMAIL_FROM: 'YupFree <hello@example.test>', REWARDS: '',
+      TRASHNOTHING_API_KEY: '', DEMO_DATA: '', PROMO_START: start, POINTS_PROMO: 'on', PROMO_LIVE: '',
       ADMIN_EMAILS: 'points-admin@example.test', POINTS_PREVIEW_SAMPLE: '',
     },
     stdio: 'ignore',
@@ -80,9 +96,39 @@ async function main() {
     const rules = await fetch(BASE + '/rewards/rules');
     const rulesHtml = await rules.text();
     ok(rules.status === 200 && /Draft - not yet in effect/.test(rulesHtml), 'rules page shows Draft - not yet in effect');
-    ok(/one \(1\) free year of YupFree Premium/.test(rulesHtml), 'rules page uses the updated 50-point Premium year reward');
+    ok(/one \(1\) free year of YupFree Premium|free year \(twelve \(12\) months\) of YupFree Premium/.test(rulesHtml), 'rules page uses the 50-point Premium year reward');
+    ok(/Amazon\.com gift card/.test(rulesHtml) && !/attorney review recommended/.test(rulesHtml) && !/\[START DATE\]/.test(rulesHtml), 'rules page uses the final Amazon prize text, fills the start date, and hides attorney comments');
+    ok(/within 48 hours of posting/.test(rulesHtml) && /upheld/.test(rulesHtml), 'rules page states the code reversal rules');
     const overview = await fetch(BASE + '/rewards');
     ok(overview.status === 200 && (await overview.text()).includes('Listing points rewards'), 'rewards overview page loads');
+
+    const unverified = await newUser('Una Verified', '10.4.0.8', null, { verify: false });
+    ok(unverified && (await unverified.call('/api/me')).body.user.emailVerified === false, 'new accounts start unverified');
+    const blockedPost = await unverified.call('/api/listings', 'POST', fields({ title: 'Unverified table' }));
+    ok(blockedPost.status === 200, 'unverified accounts can still list');
+    const blockedPts = await unverified.call('/api/points');
+    ok(blockedPts.body.pending === 0 && blockedPts.body.confirmed === 0 && /Verify your email to start earning points/.test(blockedPts.body.verifyMessage || ''), 'unverified accounts earn nothing and see the verify message');
+    const searchStill = await fetch(BASE + '/api/search?loc=60614&radius=10&q=table');
+    ok(searchStill.status === 200, 'unverified users can still search');
+    ok(await verifyUser(unverified) === 200, 'verification link works');
+    const afterVerify = await unverified.call('/api/points');
+    ok(afterVerify.body.emailVerified === true && afterVerify.body.pending === 0 && afterVerify.body.confirmed === 0, 'verifying does not backfill points for listings posted while unverified');
+    const reuse = await fetch(BASE + '/verify-email?token=' + encodeURIComponent(latestVerifyToken(unverified.email)));
+    ok(reuse.status === 200, 'an already verified account can open the same success path without earning extra points');
+
+    const expireUser = await newUser('Exp User', '10.4.1.1', null, { verify: false });
+    const tokens = require('../src/tokens');
+    const users = JSON.parse(fs.readFileSync(path.join(DATA, 'users.json'), 'utf8'));
+    const expRow = users.find((u) => u.id === expireUser.id);
+    const expired = tokens.makeExpiring('everify', `${expireUser.id}_${expRow.emailVerifyNonce}`, 1000, Date.now() - 5000);
+    const expRes = await fetch(BASE + '/verify-email?token=' + encodeURIComponent(expired));
+    ok(expRes.status === 400 && (await expireUser.call('/api/me')).body.user.emailVerified === false, 'expired verification tokens are rejected');
+
+    const resendUser = await newUser('Resend User', '10.4.1.2', null, { verify: false });
+    let last = 0;
+    for (let i = 0; i < 3; i++) last = (await resendUser.call('/api/verify-email/resend', 'POST', {})).status;
+    const limitedResend = await resendUser.call('/api/verify-email/resend', 'POST', {});
+    ok(last === 200 && limitedResend.status === 429, 'resend verification email is rate-limited');
 
     const poster = await newUser('Pat Poster', '10.4.0.1');
     let p = await poster.call('/api/points');
@@ -161,7 +207,7 @@ async function main() {
     const csv2 = await admin.call('/api/admin/points/entrants.csv');
     ok(csv2.text.includes('mailin@example.test'), 'mail-in entrant appears on the drawing export');
     const board = await admin.call('/api/admin/points/leaderboard');
-    ok(board.status === 200 && board.body.rows.some((r) => r.email === drawUser.email && r.confirmed === 100), 'admin leaderboard shows confirmed points');
+    ok(board.status === 200 && board.body.rows.some((r) => r.email === drawUser.email && r.confirmed === 100 && r.emailVerified === true), 'admin leaderboard shows confirmed points and verification status');
   } finally {
     try { srv.kill(); } catch {}
     await new Promise((r) => setTimeout(r, 400));

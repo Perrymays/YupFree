@@ -36,6 +36,7 @@ const looking = require('./src/looking');
 const points = require('./src/points');
 const pointsRules = require('./src/points-rules');
 const { CONFIG: POINTS, isAdmin } = require('./src/points-config');
+const emailVerify = require('./src/email-verify');
 const FEATURED_DAYS = 3;
 
 const app = express();
@@ -301,7 +302,7 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of rlHits) if (!v.
 const tooMany = (res) => res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
 
 // ---- Accounts (clickwrap: must agree to Terms + Privacy) ----
-app.post('/api/signup', (req, res) => {
+app.post('/api/signup', async (req, res) => {
   if (limited(`signup:${ctxOf(req).ip}`, 20, 3600e3)) return tooMany(res);
   const { name = '', email = '', password = '', confirmPassword, agreeTerms, agreeAge } = req.body || {};
   if (!agreeTerms) return res.status(400).json({ error: 'You must agree to the Terms of Use and Privacy Policy to create an account.' });
@@ -320,8 +321,10 @@ app.post('/api/signup', (req, res) => {
     consent: { termsVersion: auth.TERMS_VERSION, privacyVersion: auth.TERMS_VERSION, agreedAt: new Date().toISOString(), ip: req.ip, userAgent: req.headers['user-agent'] || '', ageConfirmed: true },
   };
   user.seen = { ips: [ctxOf(req).ip], devs: [ctxOf(req).dev] };
+  user.emailVerified = false;
   all.push(user); auth.saveUsers(all); auth.setSession(res, user); analytics.event(req, 'signup');
-  res.json({ user: auth.publicUser(user) });
+  try { await sendVerifyEmail(user); } catch { /* signup still succeeds if mail fails */ }
+  res.json({ user: auth.publicUser(auth.users().find((x) => x.id === user.id) || user) });
 });
 app.post('/api/login', (req, res) => {
   const { email = '', password = '' } = req.body || {};
@@ -488,7 +491,8 @@ app.post('/api/listings', (req, res) => {
     auth.updateUser(u.id, { lastZip: v.loc.code, lastPlace: v.loc.label });
     const founder = founders.recordListing(listing);
     try { wanted.scan({ only: listing, listings: [listing], users: auth.users(), isPremium: auth.isPremium, onMatch: deliverMatch }); } catch { /* the periodic scan will catch it */ }
-    try { reconcilePoints(u); } catch { /* hourly job retries */ }
+    if (!u.emailVerified) sources.community().update(listing.id, { pointsIneligible: true });
+    try { reconcilePoints(auth.users().find((x) => x.id === u.id) || u); } catch { /* hourly job retries */ }
     res.json({
       listing: publicListing(listing),
       founderAsk: founder.ask && founder.city ? { slug: founder.city.slug, name: founder.city.name, st: founder.city.st, question: founders.ASK } : null,
@@ -849,6 +853,31 @@ app.all('/unsubscribe', (req, res) => {
   if (req.method === 'POST') return res.status(e ? 200 : 400).json({ ok: Boolean(e) });
   res.status(e ? 200 : 400).send(e ? noticePage('You are unsubscribed', '<p>We removed this address from the YupFree email list. You will not get marketing emails from us. (Wanted-item alerts you set up yourself are managed in your account.)</p>') : noticePage('Link not valid', '<p>This unsubscribe link is invalid. Email support@yupfree.com and we will remove you.</p>'));
 });
+async function sendVerifyEmail(user) {
+  if (!user || user.emailVerified) return { sent: false };
+  const { token } = emailVerify.issue(user, auth);
+  const verifyUrl = `${BASE_URL}/verify-email?token=${encodeURIComponent(token)}`;
+  if (!email.enabled()) {
+    console.warn(`[verify-email] email NOT sent for ${user.id}: email provider not configured`);
+    return { sent: false, reason: 'email-disabled' };
+  }
+  const r = await email.send(email.verifyAccountEmail({ user, verifyUrl }));
+  if (!r.sent) console.warn(`[verify-email] email failed for ${user.id}: ${r.reason}`);
+  return r;
+}
+app.get('/verify-email', (req, res) => {
+  const result = emailVerify.consume(req.query.token, auth);
+  res.status(result.ok ? 200 : 400).send(result.ok
+    ? noticePage(result.already ? 'Email already verified' : 'Email verified', '<p>Your email is verified. You can earn listing points for eligible free items you post from now on.</p>')
+    : noticePage('Link not valid', '<p>This verification link is invalid, expired, or already used. Log in and use Resend verification email.</p>'));
+});
+app.post('/api/verify-email/resend', async (req, res) => {
+  const u = auth.currentUser(req); if (!u) return res.status(401).json({ error: 'Log in first.' });
+  if (u.emailVerified) return res.json({ ok: true, already: true, message: 'Your email is already verified.' });
+  if (limited(`verify:${u.id}`, 3, 3600e3) || limited(`verify-ip:${ctxOf(req).ip}`, 8, 3600e3)) return tooMany(res);
+  const r = await sendVerifyEmail(u);
+  res.json({ ok: true, sent: Boolean(r.sent), message: r.sent ? 'Verification email sent. Check your inbox.' : 'We could not send the email right now. Try again later.' });
+});
 app.get('/confirm-email', (req, res) => {
   const e = emaillist.confirm(req.query.t);
   res.status(e ? 200 : 400).send(e ? noticePage('You are confirmed', '<p>Thanks! You are subscribed to YupFree news and tips. Every email has a one-click unsubscribe link.</p>') : noticePage('Link not valid', '<p>This confirmation link is invalid or you already unsubscribed.</p>'));
@@ -911,7 +940,7 @@ function requireAdmin(req, res) {
 }
 const rewardsPage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · YupFree</title><link rel="icon" href="/img/favicon.svg"><link rel="stylesheet" href="/css/styles.css"></head><body>${body}<script src="/js/app.js"></script></body></html>`;
 app.get('/rewards', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); sendHtml(res, rewardsPage('Listing points rewards', pointsRules.overviewHtml()), 'no-store'); });
-app.get('/rewards/rules', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); sendHtml(res, rewardsPage('Official Rules (draft)', pointsRules.rulesHtml()), 'no-store'); });
+app.get('/rewards/rules', (req, res) => { analytics.pageview(req); res.set('X-Robots-Tag', 'noindex, follow'); sendHtml(res, rewardsPage(POINTS.live() ? 'Official Rules' : 'Official Rules (draft)', pointsRules.rulesHtml()), 'no-store'); });
 app.get('/admin/rewards', (req, res) => {
   const u = auth.currentUser(req);
   if (!u || !isAdmin(u)) { res.status(u ? 403 : 401).set('X-Robots-Tag', 'noindex, follow'); return sendHtml(res, rewardsPage('Admin', '<section class="page-pad"><div class="container"><div class="panel"><h1>Admin only</h1><p>Log in with an admin account to manage listing points.</p><p><a class="btn btn-green" href="/login">Log in</a></p></div></div></section>'), 'no-store'); }
@@ -966,6 +995,17 @@ app.get('/api/admin/points/draw', (req, res) => {
   const admin = requireAdmin(req, res); if (!admin) return;
   res.json({ result: points.drawingResult(), entrants: points.eligibleEntrants().length });
 });
+app.post('/api/admin/listings/:id/uphold-report', (req, res) => {
+  const admin = requireAdmin(req, res); if (!admin) return;
+  const l = sources.community().all().find((x) => x.id === req.params.id);
+  if (!l) return res.status(404).json({ error: 'Listing not found.' });
+  sources.community().update(l.id, { reportUpheld: true, reportUpheldAt: new Date().toISOString(), reportUpheldBy: admin.id });
+  const log = load('reports.json', []).map((r) => (r.id === l.id ? { ...r, upheld: true, upheldAt: new Date().toISOString() } : r));
+  save('reports.json', log);
+  const owner = userById(l.userId);
+  if (owner) { try { reconcilePoints(owner); } catch { /* hourly job retries */ } }
+  res.json({ ok: true });
+});
 app.post('/api/admin/listings/:id/remove', (req, res) => {
   const admin = requireAdmin(req, res); if (!admin) return;
   const l = sources.community().all().find((x) => x.id === req.params.id);
@@ -990,7 +1030,7 @@ function seedPointsPreview() {
   if (auth.users().some((u) => u.previewSample === marker)) return;
   const password = auth.hashPassword('sample-preview-only');
   const mk = (email, name) => ({
-    id: crypto.randomUUID(), name, email, password, previewSample: marker,
+    id: crypto.randomUUID(), name, email, password, previewSample: marker, emailVerified: true, emailVerifiedAt: new Date().toISOString(),
     createdAt: new Date().toISOString(), subscription: { status: 'free' }, alerts: [],
     consent: { termsVersion: auth.TERMS_VERSION, privacyVersion: auth.TERMS_VERSION, agreedAt: new Date().toISOString(), ageConfirmed: true },
   });

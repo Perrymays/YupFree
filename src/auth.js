@@ -19,7 +19,7 @@ function parseCookies(req) { return Object.fromEntries((req.headers.cookie || ''
 const users = () => load('users.json', []);
 const saveUsers = (u) => save('users.json', u);
 // Never exposes the password hash or the stored photo file name; tells the browser whether a (non-suspended) photo exists.
-function publicUser(u) { if (!u) return null; const { password, photo, ...rest } = u; return { ...rest, hasPhoto: hasPhoto(u) }; }
+function publicUser(u) { if (!u) return null; const { password, photo, emailVerifyNonce, ...rest } = u; return { ...rest, hasPhoto: hasPhoto(u), emailVerified: Boolean(u.emailVerified) }; }
 const hasPhoto = (u) => Boolean(u && u.photo && u.photo.file && !u.photo.suspended);
 
 function currentUser(req) {

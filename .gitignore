@@ -10,5 +10,6 @@ data/looking.json
 data/looking-reports.json
 data/points.json
 data/reports.json
+data/email-outbox.json
 public/img/og
 public/social

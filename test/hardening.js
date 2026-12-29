@@ -45,7 +45,7 @@ async function main() {
     ok(got429, 'per-network abuse limiter answers 429 on a very large burst');
     const other = await req('/api/search?loc=60614&q=chair', { headers: { 'fly-client-ip': '4.4.4.4' } });
     ok(other.status === 200, 'a different network is unaffected');
-  } finally { srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }
+  } finally { srv.kill(); await new Promise((r) => setTimeout(r, 400)); try { fs.rmSync(DATA, { recursive: true, force: true }); } catch { /* temp dir cleanup race */ } }
   console.log(failed ? `\n${failed} hardening check(s) failed` : '\nAll hardening checks passed'); process.exit(failed ? 1 : 0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
